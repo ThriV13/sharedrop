@@ -3,4 +3,4 @@ set -eu
 
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 export PATH="$HERE/usr/bin:$PATH"
-exec "$HERE/usr/bin/filen-drop" "$@"
+exec "$HERE/usr/bin/sharedrop" "$@"

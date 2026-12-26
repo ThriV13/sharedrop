@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 _CONFIG_DIR = tempfile.TemporaryDirectory()
-os.environ["FILEN_DROP_CONFIG"] = str(Path(_CONFIG_DIR.name) / "config.json")
+os.environ["SHAREDROP_CONFIG"] = str(Path(_CONFIG_DIR.name) / "config.json")
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -18,8 +18,8 @@ sys.path.insert(0, str(ROOT / "src"))
 from PySide6.QtGui import QFontDatabase  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from filen_drop.app import FilenDropWindow, create_application  # noqa: E402
-from filen_drop.core import (  # noqa: E402
+from sharedrop.app import ShareDropWindow, create_application, load_config  # noqa: E402
+from sharedrop.core import (  # noqa: E402
     CATEGORY_IMAGE,
     CATEGORY_OTHER,
     CATEGORY_VIDEO,
@@ -34,10 +34,10 @@ class QtSmokeTests(unittest.TestCase):
         cls.qt_app = QApplication.instance() or create_application([])
 
     def setUp(self) -> None:
-        self.load_config_patch = patch("filen_drop.app.load_config", return_value={})
+        self.load_config_patch = patch("sharedrop.app.load_config", return_value={})
         self.load_config_patch.start()
         self.addCleanup(self.load_config_patch.stop)
-        self.window = FilenDropWindow()
+        self.window = ShareDropWindow()
 
     def tearDown(self) -> None:
         self.window.close()
@@ -113,7 +113,7 @@ class QtSmokeTests(unittest.TestCase):
     def test_category_folders_are_saved(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             config_path = Path(directory) / "config.json"
-            with patch("filen_drop.app.CONFIG_PATH", config_path):
+            with patch("sharedrop.app.CONFIG_PATH", config_path):
                 self.window.image_folder_edit.setText("/Sharing/Images")
                 self.window.folder_edit.setText("/Sharing/Videos")
                 self.window.other_folder_edit.setText("/Sharing/Other")
@@ -129,13 +129,13 @@ class QtSmokeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             config_path = Path(directory) / "config.json"
             with (
-                patch("filen_drop.app.CONFIG_PATH", config_path),
+                patch("sharedrop.app.CONFIG_PATH", config_path),
                 patch(
-                    "filen_drop.app.load_config",
+                    "sharedrop.app.load_config",
                     return_value={"folder": "/Sharing/Clips"},
                 ),
             ):
-                legacy_window = FilenDropWindow()
+                legacy_window = ShareDropWindow()
                 try:
                     self.assertEqual(legacy_window.folder_edit.text(), "/Sharing/Clips")
                     self.assertEqual(
@@ -179,7 +179,7 @@ class QtSmokeTests(unittest.TestCase):
     def test_provider_choice_and_proton_settings_are_saved(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             config_path = Path(directory) / "config.json"
-            with patch("filen_drop.app.CONFIG_PATH", config_path):
+            with patch("sharedrop.app.CONFIG_PATH", config_path):
                 self.window.provider_box.setCurrentIndex(1)
                 self.window.proton_cli_edit.setText("/opt/proton-drive")
                 self.window.proton_image_folder_edit.setText(
@@ -211,6 +211,43 @@ class QtSmokeTests(unittest.TestCase):
         self.assertTrue(self.window.download_check.isChecked())
         filen_job, _cli = self.window._current_job()
         self.assertTrue(filen_job.downloadable)
+
+
+class ConfigFallbackTests(unittest.TestCase):
+    def test_legacy_config_is_used_when_new_path_is_missing(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            new_path = root / "new" / "config.json"
+            legacy_path = root / "legacy" / "config.json"
+            legacy_path.parent.mkdir(parents=True)
+            legacy_path.write_text(json.dumps({"provider": "proton"}), encoding="utf-8")
+            with (
+                patch("sharedrop.app.CONFIG_PATH", new_path),
+                patch("sharedrop.app.LEGACY_CONFIG_PATH", legacy_path),
+            ):
+                self.assertEqual(load_config(), {"provider": "proton"})
+
+    def test_new_config_wins_over_legacy(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            new_path = root / "config.json"
+            legacy_path = root / "legacy.json"
+            new_path.write_text(json.dumps({"provider": "filen"}), encoding="utf-8")
+            legacy_path.write_text(json.dumps({"provider": "proton"}), encoding="utf-8")
+            with (
+                patch("sharedrop.app.CONFIG_PATH", new_path),
+                patch("sharedrop.app.LEGACY_CONFIG_PATH", legacy_path),
+            ):
+                self.assertEqual(load_config(), {"provider": "filen"})
+
+    def test_missing_configs_return_empty_dict(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with (
+                patch("sharedrop.app.CONFIG_PATH", root / "new.json"),
+                patch("sharedrop.app.LEGACY_CONFIG_PATH", root / "legacy.json"),
+            ):
+                self.assertEqual(load_config(), {})
 
 
 if __name__ == "__main__":

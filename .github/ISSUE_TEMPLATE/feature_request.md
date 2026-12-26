@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Propose a scoped FilenDrop improvement
+about: Propose a scoped ShareDrop improvement
 title: "[Feature]: "
 labels: enhancement
 assignees: ""

@@ -1,10 +1,10 @@
 # AGENTS.md
 
-Project-local instructions for coding agents working on FilenDrop. This is ordinary Markdown for agents that support the [AGENTS.md format](https://agents.md/). Explicit instructions from the user take precedence over this file.
+Project-local instructions for coding agents working on ShareDrop. This is ordinary Markdown for agents that support the [AGENTS.md format](https://agents.md/). Explicit instructions from the user take precedence over this file.
 
 ## Current status
 
-FilenDrop 0.4.0 is a **development draft**, not a verified release. Compilation, the unit tests, and the AppImage build were run on the maintainer's machine on 2026-12-26 (see `VERIFICATION.md`); GUI launch on a real display and real provider operations remain unverified for this revision. Never turn an unrun check into a claimed pass. Read `VERIFICATION.md` before reporting status.
+ShareDrop 0.4.0 is a **development draft**, not a verified release. Compilation, the unit tests, and the AppImage build were run on the maintainer's machine on 2026-12-26 (see `VERIFICATION.md`); GUI launch on a real display and real provider operations remain unverified for this revision. Never turn an unrun check into a claimed pass. Read `VERIFICATION.md` before reporting status.
 
 ## Read before changing code
 
@@ -27,13 +27,13 @@ Preserve these behaviors unless the user explicitly requests a change:
 - Stop immediately after a failed upload; do not attempt the public-link command.
 - Retain the same-name replacement warning for Filen and the provider-specific conflict explanation for Proton Drive.
 - Provide Copy link and Open link actions after success.
-- Preserve compatibility with `~/.config/filen-drop/config.json`, including the legacy Filen `folder` video destination and the existing Filen CLI flow.
+- Preserve compatibility with the legacy `~/.config/filen-drop/config.json` through automatic fallback (new default: `~/.config/sharedrop/config.json`; `FILEN_DROP_CONFIG` remains honored), including the legacy Filen `folder` video destination and the existing Filen CLI flow.
 - Keep Filen and Proton settings independent. The selected provider may be shared persistent state; provider-specific CLI paths and folders may not overwrite one another.
 
 ## Repository map
 
-- `src/filen_drop/core.py`: provider-independent job model, validation, category detection, command construction, CLI execution, URL extraction, and Proton temporary-name staging.
-- `src/filen_drop/app.py`: Qt widgets, provider selector, settings persistence, review/confirmation, worker thread, activity log, and clipboard/browser actions.
+- `src/sharedrop/core.py`: provider-independent job model, validation, category detection, command construction, CLI execution, URL extraction, and Proton temporary-name staging.
+- `src/sharedrop/app.py`: Qt widgets, provider selector, settings persistence, review/confirmation, worker thread, activity log, and clipboard/browser actions.
 - `tests/test_core.py`: general and Filen compatibility tests.
 - `tests/test_proton.py`: Proton command, expiration, URL, staging, and failure tests.
 - `tests/test_qt.py`: offscreen Qt smoke tests and provider-switching tests.
@@ -49,14 +49,14 @@ Run commands from the repository root. Use a virtual environment and do not inst
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m compileall -q src tests run_filen_drop.py
+python -m compileall -q src tests run_sharedrop.py
 QT_QPA_PLATFORM=offscreen PYTHONPATH=src python -m unittest discover -s tests -v
 ```
 
 For a source run:
 
 ```bash
-PYTHONPATH=src python run_filen_drop.py
+PYTHONPATH=src python run_sharedrop.py
 ```
 
 For a package build on a Linux machine with network access:

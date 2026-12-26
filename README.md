@@ -1,8 +1,8 @@
-# FilenDrop 0.4.0
+# ShareDrop 0.4.0
 
-FilenDrop is a small PySide6 / Qt 6 desktop app for uploading one local file and creating a public link. It supports **Filen.io** and **Proton Drive**, with a provider selector above the **Share**, **Settings**, and **Activity** tabs.
+ShareDrop is a small PySide6 / Qt 6 desktop app for uploading one local file and creating a public link. It supports **Filen.io** and **Proton Drive**, with a provider selector above the **Share**, **Settings**, and **Activity** tabs.
 
-The app name and configuration location are retained for compatibility. This is an unofficial third-party frontend; it does not bundle either CLI and does not use Proton branding.
+The configuration location moved to `~/.config/sharedrop/config.json`, with automatic fallback to the legacy `~/.config/filen-drop/config.json`. This is an unofficial third-party frontend; it does not bundle either CLI and does not use Proton branding.
 
 > **Development draft:** compilation, the automated tests (including from a clean checkout), and the AppImage build have been run on the maintainer's machine, and a real Filen.io upload was tested on their desktop — but real Proton Drive operations and parts of the manual matrix remain unverified for this revision. See [VERIFICATION.md](VERIFICATION.md) before relying on it.
 
@@ -63,7 +63,7 @@ proton-drive sharing set-url --json --role viewer \
   [--expiration <ISO-8601-UTC-timestamp>] <remote-file>
 ```
 
-Proton uploads into a **parent folder** and takes the remote basename from the local source. If the edited public name differs from the source basename, FilenDrop creates a temporary hard link, or a `shutil.copy2` fallback, with the requested name. The temporary item is removed afterward; the original local file is not renamed.
+Proton uploads into a **parent folder** and takes the remote basename from the local source. If the edited public name differs from the source basename, ShareDrop creates a temporary hard link, or a `shutil.copy2` fallback, with the requested name. The temporary item is removed afterward; the original local file is not renamed.
 
 Default Proton destinations are:
 
@@ -84,7 +84,7 @@ The app does not supply a Proton link password. It also does not verify how the 
 Settings are stored in:
 
 ```text
-~/.config/filen-drop/config.json
+~/.config/sharedrop/config.json
 ```
 
 They are saved when changed and when the window closes. The selected provider is stored as `provider` (`filen` or `proton`). Filen and Proton have independent CLI paths and category folders:
@@ -101,7 +101,7 @@ Authenticate each CLI separately outside the app. For Proton Drive, the document
 proton-drive auth login
 ```
 
-FilenDrop does not ask for, display, or intentionally store either service's password, API key, or session token. Do not put credentials in the CLI path or destination fields.
+ShareDrop does not ask for, display, or intentionally store either service's password, API key, or session token. Do not put credentials in the CLI path or destination fields.
 
 ## Interface and desktop integration
 
@@ -133,13 +133,13 @@ python -m pip install -r requirements.txt
 ## Run from source
 
 ```bash
-PYTHONPATH=src python3 run_filen_drop.py
+PYTHONPATH=src python3 run_sharedrop.py
 ```
 
 Or, inside the virtual environment:
 
 ```bash
-PYTHONPATH=src python run_filen_drop.py
+PYTHONPATH=src python run_sharedrop.py
 ```
 
 ## Build an AppImage
@@ -159,7 +159,7 @@ The script:
 3. Builds a one-file PyInstaller application.
 4. Assembles an AppDir and runs `appimagetool`.
 5. Extracts the new AppImage to verify its archive and launchers.
-6. Replaces `dist/FilenDrop-<architecture>.AppImage` only after those checks pass.
+6. Replaces `dist/ShareDrop-<architecture>.AppImage` only after those checks pass.
 
 Only the output for the machine's architecture is produced. The build needs network access to download Python packages and `appimagetool`.
 
@@ -168,7 +168,7 @@ Only the output for the machine's architecture is produced. The build needs netw
 Run the checks on the target Linux machine with:
 
 ```bash
-python3 -m compileall -q src tests run_filen_drop.py
+python3 -m compileall -q src tests run_sharedrop.py
 QT_QPA_PLATFORM=offscreen PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```
 
@@ -193,4 +193,4 @@ Public links can expose the uploaded file to anyone who has the link. Review the
 
 ## License and repository status
 
-FilenDrop is licensed under the GNU General Public License v3.0; see [LICENSE](LICENSE). Copyright (C) 2026 ShareDrop contributors. The repository remains private during development; follow [GITHUB_SETUP.md](GITHUB_SETUP.md) for the branch-and-pull-request agent workflow.
+ShareDrop is licensed under the GNU General Public License v3.0; see [LICENSE](LICENSE). Copyright (C) 2026 ShareDrop contributors. The repository remains private during development; follow [GITHUB_SETUP.md](GITHUB_SETUP.md) for the branch-and-pull-request agent workflow.

@@ -10,7 +10,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from filen_drop.core import (  # noqa: E402
+from sharedrop.core import (  # noqa: E402
     CATEGORY_IMAGE,
     CATEGORY_OTHER,
     CATEGORY_VIDEO,
@@ -133,9 +133,9 @@ class CoreTests(unittest.TestCase):
 
     def test_default_cli_falls_back_to_standard_install(self) -> None:
         with (
-            patch("filen_drop.core.shutil.which", return_value=None),
-            patch("filen_drop.core.Path.home", return_value=Path("/home/test")),
-            patch("filen_drop.core.Path.is_file", return_value=True),
+            patch("sharedrop.core.shutil.which", return_value=None),
+            patch("sharedrop.core.Path.home", return_value=Path("/home/test")),
+            patch("sharedrop.core.Path.is_file", return_value=True),
         ):
             self.assertEqual(
                 default_cli_command(),

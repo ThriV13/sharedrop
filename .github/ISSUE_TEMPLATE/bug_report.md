@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a reproducible FilenDrop problem
+about: Report a reproducible ShareDrop problem
 title: "[Bug]: "
 labels: bug
 assignees: ""

@@ -60,20 +60,31 @@ from .core import (
     validate_job,
 )
 
-CONFIG_PATH = Path(
-    os.environ.get(
-        "FILEN_DROP_CONFIG",
-        str(Path.home() / ".config" / "filen-drop" / "config.json"),
-    )
-)
+def _env_config_path() -> Path | None:
+    """Honor SHAREDROP_CONFIG, then the legacy FILEN_DROP_CONFIG override."""
+    for variable in ("SHAREDROP_CONFIG", "FILEN_DROP_CONFIG"):
+        value = os.environ.get(variable)
+        if value:
+            return Path(value)
+    return None
+
+
+CONFIG_PATH = _env_config_path() or Path.home() / ".config" / "sharedrop" / "config.json"
+LEGACY_CONFIG_PATH = Path.home() / ".config" / "filen-drop" / "config.json"
 
 
 def load_config() -> dict[str, object]:
-    try:
-        value = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
-        return value if isinstance(value, dict) else {}
-    except (OSError, ValueError):
-        return {}
+    """Read the new config path first, then fall back to the legacy location."""
+    candidates = [CONFIG_PATH]
+    if LEGACY_CONFIG_PATH != CONFIG_PATH:
+        candidates.append(LEGACY_CONFIG_PATH)
+    for candidate in candidates:
+        try:
+            value = json.loads(candidate.read_text(encoding="utf-8"))
+            return value if isinstance(value, dict) else {}
+        except (OSError, ValueError):
+            continue
+    return {}
 
 
 def themed_button(text: str, icon_name: str) -> QPushButton:
@@ -90,7 +101,7 @@ class WorkerSignals(QObject):
     failed = Signal(str)
 
 
-class FilenDropWindow(QMainWindow):
+class ShareDropWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.source: Path | None = None
@@ -104,7 +115,7 @@ class FilenDropWindow(QMainWindow):
         self.signals.succeeded.connect(self._on_success)
         self.signals.failed.connect(self._on_error)
 
-        self.setWindowTitle("Filen Drop")
+        self.setWindowTitle("ShareDrop")
         self.setMinimumSize(680, 560)
         self.resize(760, 640)
         self.setAcceptDrops(True)
@@ -383,18 +394,18 @@ class FilenDropWindow(QMainWindow):
         layout.addWidget(save_hint)
         appearance_hint = QLabel(
             "Theme, colors, and font follow your desktop settings. "
-            "Filen Drop applies no custom style, palette, or font family."
+            "ShareDrop applies no custom style, palette, or font family."
         )
         appearance_hint.setWordWrap(True)
         layout.addWidget(appearance_hint)
         security_hint = QLabel(
-            "Filen Drop never stores your Filen or Proton Drive password, API key, "
+            "ShareDrop never stores your Filen or Proton Drive password, API key, "
             "or session token. Authenticate each CLI separately."
         )
         security_hint.setWordWrap(True)
         layout.addWidget(security_hint)
         unofficial_hint = QLabel(
-            "Filen Drop is an unofficial third-party frontend. It does not bundle "
+            "ShareDrop is an unofficial third-party frontend. It does not bundle "
             "either CLI or use Proton branding."
         )
         unofficial_hint.setWordWrap(True)
@@ -885,10 +896,10 @@ class FilenDropWindow(QMainWindow):
 
 def create_application(arguments: list[str]) -> QApplication:
     qt_app = QApplication(arguments)
-    qt_app.setApplicationName("filen-drop")
-    qt_app.setApplicationDisplayName("Filen Drop")
-    qt_app.setOrganizationName("FilenDrop")
-    qt_app.setDesktopFileName("filen-drop")
+    qt_app.setApplicationName("sharedrop")
+    qt_app.setApplicationDisplayName("ShareDrop")
+    qt_app.setOrganizationName("ShareDrop")
+    qt_app.setDesktopFileName("sharedrop")
 
     # Use the desktop's general system font. Do not force a widget style,
     # palette, stylesheet, font family, or font size: Plasma should provide them.
@@ -898,7 +909,7 @@ def create_application(arguments: list[str]) -> QApplication:
 
 def main() -> int:
     qt_app = create_application(sys.argv)
-    window = FilenDropWindow()
+    window = ShareDropWindow()
     window.show()
 
     arguments = [argument for argument in sys.argv[1:] if argument]
@@ -906,7 +917,7 @@ def main() -> int:
         QMessageBox.warning(
             window,
             "One file at a time",
-            "Filen Drop accepts one file per launch. No file was selected.",
+            "ShareDrop accepts one file per launch. No file was selected.",
         )
     elif arguments:
         window.set_source(arguments[0])

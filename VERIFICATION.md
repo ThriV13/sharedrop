@@ -1,6 +1,6 @@
 # Verification status
 
-## FilenDrop 0.4.0 development draft
+## ShareDrop 0.4.0 development draft
 
 Date: 2026-12-26.
 
@@ -31,6 +31,7 @@ Native execution was available on the maintainer's x86_64 machine (Python 3.14.1
 - Maintainer desktop test (2026-12-26): the packaged AppImage was used on the maintainer's desktop, including a **real Filen.io upload and public-link creation with a non-sensitive file**. Real Proton Drive operations were not tested.
 - License decision (2026-12-26): the maintainer chose **GPL-3.0**; the canonical license text was added as `LICENSE` at the repository root.
 - Release (2026-12-26): `v0.4.0` was tagged and published as a GitHub **pre-release** on `ThriV13/sharedrop` with `FilenDrop-x86_64.AppImage` attached, at the maintainer's explicit request while the items below remain unrun; the release notes list them.
+- Rename (2026-12-26): the application was renamed FilenDrop → ShareDrop across source, tests, packaging, and docs. The config default moved to `~/.config/sharedrop/config.json` with automatic fallback to the legacy `~/.config/filen-drop/config.json` (`FILEN_DROP_CONFIG` is still honored); 3 config-fallback tests were added, so the suite is now 35 tests, all passing. The renamed `build-appimage.sh` has not been re-executed; the change was pushed to `main` without a new tag.
 - Known packaging wart: appimagetool warned that the AppDir `.DirIcon` is an SVG symlink. It created the AppImage anyway but stated that a future release will refuse an invalid `.DirIcon` (it expects a PNG). The icon may not render in some file managers; convert it to PNG before the next build.
 
 These results establish Python syntax, the automated suite (including from a clean checkout), AppImage archive integrity, an offscreen boot, and one real Filen.io success path on the maintainer's desktop. They do not establish the full manual matrix, Plasma integration details, or real Proton Drive behavior.
@@ -64,7 +65,7 @@ The build installs dependencies, runs compilation and tests, builds with PyInsta
 From the repository root, with the runtime dependencies installed:
 
 ```bash
-python -m compileall -q src tests run_filen_drop.py
+python -m compileall -q src tests run_sharedrop.py
 QT_QPA_PLATFORM=offscreen PYTHONPATH=src python -m unittest discover -s tests -v
 ```
 

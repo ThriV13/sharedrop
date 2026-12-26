@@ -517,7 +517,7 @@ def run_job(
         _parent, remote_name = remote_file_parts(job.remote)
         source_name = job.source.expanduser().resolve().name
         if source_name != remote_name:
-            with tempfile.TemporaryDirectory(prefix="filen-drop-") as directory:
+            with tempfile.TemporaryDirectory(prefix="sharedrop-") as directory:
                 staged = _stage_proton_source(job, directory)
                 return _run_prepared_job(job, cli, runner, staged, now)
     return _run_prepared_job(job, cli, runner, None, now)

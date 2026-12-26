@@ -1,6 +1,6 @@
 # Provider contracts
 
-FilenDrop keeps provider-specific behavior in `src/filen_drop/core.py` and provider-specific widgets in `src/filen_drop/app.py`. This document is the reference for changing or testing those contracts.
+ShareDrop keeps provider-specific behavior in `src/sharedrop/core.py` and provider-specific widgets in `src/sharedrop/app.py`. This document is the reference for changing or testing those contracts.
 
 The commands below describe the **0.4.0 draft**. They have been checked against the linked documentation, but no live CLI operation has been performed for this revision.
 

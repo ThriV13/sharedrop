@@ -1,6 +1,6 @@
-# Contributing to FilenDrop
+# Contributing to ShareDrop
 
-Thank you for considering a contribution. FilenDrop 0.4.0 is currently a development draft, so please include verification status with every change and avoid presenting unrun checks as passing.
+Thank you for considering a contribution. ShareDrop 0.4.0 is currently a development draft, so please include verification status with every change and avoid presenting unrun checks as passing.
 
 ## Before you start
 
@@ -51,7 +51,7 @@ Use a branch name such as `agent/proton-conflict-test` or `fix/settings-migratio
 Run the following when native execution is available:
 
 ```bash
-python -m compileall -q src tests run_filen_drop.py
+python -m compileall -q src tests run_sharedrop.py
 QT_QPA_PLATFORM=offscreen PYTHONPATH=src python -m unittest discover -s tests -v
 ```
 
@@ -100,4 +100,4 @@ Keep commits focused and describe why the change is needed when the subject alon
 
 ## License
 
-FilenDrop is licensed under GPL-3.0; see [LICENSE](LICENSE). Contributions are accepted under the same license.
+ShareDrop is licensed under GPL-3.0; see [LICENSE](LICENSE). Contributions are accepted under the same license.

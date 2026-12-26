@@ -1,17 +1,17 @@
 # Development guide
 
-This guide describes the FilenDrop 0.4.0 development draft for contributors and coding agents. It is not evidence that the draft has passed runtime or packaging checks. See `../VERIFICATION.md` for the current status.
+This guide describes the ShareDrop 0.4.0 development draft for contributors and coding agents. It is not evidence that the draft has passed runtime or packaging checks. See `../VERIFICATION.md` for the current status.
 
 ## 1. Project overview
 
-FilenDrop is a Linux desktop frontend for two independently authenticated command-line storage providers:
+ShareDrop is a Linux desktop frontend for two independently authenticated command-line storage providers:
 
 - **Filen.io**, using the established `filen` CLI flow.
 - **Proton Drive**, using the documented `proton-drive` CLI flow.
 
 The application selects one local file, classifies it as Photo, Video, or Other, builds a remote destination, asks for confirmation, uploads in a worker thread, creates a public link, and exposes Copy link and Open link actions. It does not bundle either CLI or handle account authentication itself.
 
-The application name and configuration directory remain FilenDrop/Filen Drop for compatibility with earlier versions. It is an unofficial third-party frontend.
+The application name and configuration directory remain ShareDrop/ShareDrop for compatibility with earlier versions. It is an unofficial third-party frontend.
 
 ## 2. Requirements
 
@@ -37,16 +37,16 @@ python -m pip install -r requirements.txt
 Run the application with:
 
 ```bash
-PYTHONPATH=src python run_filen_drop.py
+PYTHONPATH=src python run_sharedrop.py
 ```
 
-The package can also be started with `PYTHONPATH=src python -m filen_drop`.
+The package can also be started with `PYTHONPATH=src python -m sharedrop`.
 
 Do not commit `.venv/`, local configuration, provider credentials, logs, or build outputs. The supplied `.gitignore` covers the common cases, but contributors must still review the staged diff.
 
 ## 4. Architecture
 
-### `src/filen_drop/core.py`
+### `src/sharedrop/core.py`
 
 This module contains the non-Qt application logic:
 
@@ -62,11 +62,11 @@ This module contains the non-Qt application logic:
 
 Keeping command construction separate from Qt makes provider behavior testable without a display or a real account.
 
-### `src/filen_drop/app.py`
+### `src/sharedrop/app.py`
 
 This module contains the Qt application:
 
-- `FilenDropWindow` owns the selected source, current result, provider selector, tabs, settings widgets, and worker state.
+- `ShareDropWindow` owns the selected source, current result, provider selector, tabs, settings widgets, and worker state.
 - `create_application` applies the desktop general font and application metadata without a custom style or palette.
 - `_current_job` builds and validates a `ShareJob` from the current widgets.
 - `_review_and_start` displays the provider-specific confirmation before starting work.
@@ -87,10 +87,10 @@ The counts describe test definitions, not passing results. The current revision 
 The default configuration file is:
 
 ```text
-~/.config/filen-drop/config.json
+~/.config/sharedrop/config.json
 ```
 
-For isolated tests or a portable development run, set `FILEN_DROP_CONFIG` to a different file path before starting the application. Do not point it at a credential-bearing file.
+For isolated tests or a portable development run, set `SHAREDROP_CONFIG` to a different file path before starting the application. Do not point it at a credential-bearing file. If the new config file does not exist, the legacy `~/.config/filen-drop/config.json` is read automatically as a fallback, and the legacy `FILEN_DROP_CONFIG` environment variable is still honored.
 
 | Key | Provider | Meaning |
 | --- | --- | --- |
@@ -109,7 +109,7 @@ For isolated tests or a portable development run, set `FILEN_DROP_CONFIG` to a d
 
 Default Filen destinations are `/Sharing/Photos`, `/Sharing/Clips`, and `/Sharing/Files`. Default Proton destinations are `/my-files/Sharing/Photos`, `/my-files/Sharing/Clips`, and `/my-files/Sharing/Files`.
 
-When an older configuration has only `folder`, that value is used for Filen videos. Photo and Other receive their defaults. Saving writes both `folder` and `video_folder` so an older FilenDrop version can still read the video destination.
+When an older configuration has only `folder`, that value is used for Filen videos. Photo and Other receive their defaults. Saving writes both `folder` and `video_folder` so an older ShareDrop version can still read the video destination.
 
 The application stores paths and preferences, not account passwords or session tokens. CLI authentication remains outside the application.
 
@@ -133,7 +133,7 @@ For Proton name edits, staging happens inside a temporary directory around the c
 Run these from the repository root in an environment with Python and PySide6 available:
 
 ```bash
-python -m compileall -q src tests run_filen_drop.py
+python -m compileall -q src tests run_sharedrop.py
 QT_QPA_PLATFORM=offscreen PYTHONPATH=src python -m unittest discover -s tests -v
 ```
 
@@ -193,7 +193,7 @@ Set the provider-specific executable path in Settings or place the CLI on `PATH`
 
 ### Authentication errors
 
-Authenticate the relevant CLI outside FilenDrop. Proton's documented command is `proton-drive auth login`. Do not paste credentials into the application, issues, or agent prompts.
+Authenticate the relevant CLI outside ShareDrop. Proton's documented command is `proton-drive auth login`. Do not paste credentials into the application, issues, or agent prompts.
 
 ### Proton destination rejected
 

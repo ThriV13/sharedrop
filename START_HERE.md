@@ -1,6 +1,6 @@
-# FilenDrop 0.4.0 source handoff
+# ShareDrop 0.4.0 source handoff
 
-This package contains the FilenDrop development draft: application source, tests, packaging files, and the GitHub/agent documentation. It is intended for review and further work in Vibe Code, not for use as a verified release.
+This package contains the ShareDrop development draft: application source, tests, packaging files, and the GitHub/agent documentation. It is intended for review and further work in Vibe Code, not for use as a verified release.
 
 ## Open the project in Vibe Code
 
@@ -15,7 +15,7 @@ Suggested first prompt:
 Read START_HERE.md, AGENTS.md, README.md, docs/DEVELOPMENT.md,
 docs/PROVIDERS.md, CONTRIBUTING.md, SECURITY.md, and VERIFICATION.md.
 
-Inspect this FilenDrop 0.4.0 development draft and report the project structure,
+Inspect this ShareDrop 0.4.0 development draft and report the project structure,
 the implemented provider flow, and the validation gaps. Do not change files yet.
 Do not use real credentials, real uploads, private links, or server-side services.
 If native execution is available, run the documented compilation and tests and
@@ -31,7 +31,7 @@ From the extracted project root, with Python and the required dependencies avail
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m compileall -q src tests run_filen_drop.py
+python -m compileall -q src tests run_sharedrop.py
 QT_QPA_PLATFORM=offscreen PYTHONPATH=src python -m unittest discover -s tests -v
 ```
 

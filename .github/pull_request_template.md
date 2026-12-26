@@ -13,7 +13,7 @@ Describe the change and why it is needed.
 List the exact commands and actual results. If a command was not run, say so and explain why.
 
 ```text
-python -m compileall -q src tests run_filen_drop.py
+python -m compileall -q src tests run_sharedrop.py
 QT_QPA_PLATFORM=offscreen PYTHONPATH=src python -m unittest discover -s tests -v
 ```
 

@@ -1,6 +1,6 @@
 # Security and privacy
 
-FilenDrop uploads local files and creates public links. Treat the application, its logs, its configuration, and its test data as security-sensitive even though the application does not intentionally store account passwords or session tokens.
+ShareDrop uploads local files and creates public links. Treat the application, its logs, its configuration, and its test data as security-sensitive even though the application does not intentionally store account passwords or session tokens.
 
 ## Current status
 
@@ -14,9 +14,9 @@ Before public release, the maintainer should enable GitHub private vulnerability
 
 ## Credentials and local configuration
 
-- Authenticate each CLI separately outside FilenDrop.
+- Authenticate each CLI separately outside ShareDrop.
 - Never put a password, API key, session token, or credential-bearing path in source code, tests, issues, pull requests, or agent prompts.
-- Do not commit `~/.config/filen-drop/config.json`, CLI configuration, `.env` files, logs, or provider session data.
+- Do not commit `~/.config/sharedrop/config.json` or the legacy `~/.config/filen-drop/config.json`, CLI configuration, `.env` files, logs, or provider session data.
 - `.gitignore` reduces accidental inclusion but is not a security boundary. Review `git status --short` and the staged diff before committing.
 - Do not use `git add -f` to bypass an ignore rule for a sensitive file.
 - Do not print authentication tokens with CLI commands or include them in debugging output.
@@ -39,7 +39,7 @@ A public URL can itself be sensitive. Share it only with intended recipients.
 
 The application uses argument arrays and no shell. This avoids shell interpolation but does not make sensitive arguments safe.
 
-Proton's documentation warns that a password typed on a command line can enter shell history and be visible in the process list. FilenDrop does not supply a Proton link password; do not add one to logs or issue reports.
+Proton's documentation warns that a password typed on a command line can enter shell history and be visible in the process list. ShareDrop does not supply a Proton link password; do not add one to logs or issue reports.
 
 ## Activity logs and errors
 

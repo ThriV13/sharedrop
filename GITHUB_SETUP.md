@@ -1,12 +1,12 @@
 # GitHub and agentic-workflow setup
 
-This guide explains how to publish the prepared FilenDrop source, then clone it into an agentic development workflow. No repository has been created or pushed by the preparation environment.
+This guide explains how to publish the prepared ShareDrop source, then clone it into an agentic development workflow. No repository has been created or pushed by the preparation environment.
 
 ## 1. Start private
 
 Create the first repository as **private**. The 0.4.0 code is a development draft with unrun native checks, and public links or logs can expose sensitive data. Make it public only after the review and verification checklist below is complete.
 
-Replace the example owner and repository names with your own. The commands below use `filen-drop` as the repository name and assume a personal GitHub account. For an organization, use `your-organization/filen-drop` where the GitHub CLI accepts an owner-qualified name.
+Replace the example owner and repository names with your own. The commands below use `sharedrop` as the repository name and assume a personal GitHub account. For an organization, use `your-organization/sharedrop` where the GitHub CLI accepts an owner-qualified name.
 
 ## 2. Preflight the source
 
@@ -44,7 +44,7 @@ git status --short
 git diff --cached --stat
 git diff --cached
 
-git commit -m "Initial FilenDrop development draft"
+git commit -m "Initial ShareDrop development draft"
 git branch -M main
 ```
 
@@ -53,7 +53,7 @@ git branch -M main
 Create a private, empty GitHub repository from the local source and set its remote:
 
 ```bash
-gh repo create filen-drop --private --source=. --remote=origin
+gh repo create sharedrop --private --source=. --remote=origin
 ```
 
 Push the initial branch:
@@ -62,7 +62,7 @@ Push the initial branch:
 git push -u origin main
 ```
 
-For an organization-owned repository, use the owner-qualified repository name supported by your GitHub CLI version, for example `your-organization/filen-drop`. Do not use `--public` until the public-release checklist is complete.
+For an organization-owned repository, use the owner-qualified repository name supported by your GitHub CLI version, for example `your-organization/sharedrop`. Do not use `--public` until the public-release checklist is complete.
 
 Verify the result:
 
@@ -77,7 +77,7 @@ References: [GitHub CLI `gh repo create` manual](https://cli.github.com/manual/g
 ## 4. Option B: create the repository on the web, then push with Git
 
 1. Open [github.com/new](https://github.com/new).
-2. Choose your owner and a repository name such as `filen-drop`.
+2. Choose your owner and a repository name such as `sharedrop`.
 3. Select **Private**.
 4. Do **not** add a README, `.gitignore`, or license on GitHub. The prepared local project already contains its initial files, and an empty remote avoids an unrelated initial-commit conflict.
 5. Create the repository and copy its HTTPS URL.
@@ -89,9 +89,9 @@ git init
 git add .
 git status --short
 git diff --cached
-git commit -m "Initial FilenDrop development draft"
+git commit -m "Initial ShareDrop development draft"
 git branch -M main
-git remote add origin https://github.com/YOUR_OWNER/filen-drop.git
+git remote add origin https://github.com/YOUR_OWNER/sharedrop.git
 git push -u origin main
 ```
 
@@ -102,18 +102,18 @@ Replace `YOUR_OWNER` with your GitHub user or organization name. Authenticate th
 After the initial commit, create an archive containing tracked files only:
 
 ```bash
-git archive --format=zip --output=../filen-drop-source.zip HEAD
+git archive --format=zip --output=../sharedrop-source.zip HEAD
 ```
 
-Inspect the archive before sending it to another person or machine. This archive is optional; the Git repository is preferable for an agentic workflow because it preserves history, branches, and pull requests. A separate handoff ZIP is available from the **FilenDrop Source Download** canvas; it contains the prepared files but no Git history.
+Inspect the archive before sending it to another person or machine. This archive is optional; the Git repository is preferable for an agentic workflow because it preserves history, branches, and pull requests. A separate handoff ZIP is available from the **ShareDrop Source Download** canvas; it contains the prepared files but no Git history.
 
 ## 6. Clone into your agentic workflow
 
 On the development machine:
 
 ```bash
-gh repo clone YOUR_OWNER/filen-drop
-cd filen-drop
+gh repo clone YOUR_OWNER/sharedrop
+cd sharedrop
 ```
 
 Or use the repository's normal HTTPS/SSH clone URL. Open the project in your coding agent and give it a scoped task such as:

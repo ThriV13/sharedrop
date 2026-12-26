@@ -24,7 +24,7 @@ python3 -m venv "$BUILD/venv"
 "$BUILD/venv/bin/pip" install --disable-pip-version-check -r "$ROOT/requirements-build.txt"
 
 printf '%s\n' 'Checking Python syntax and running core plus offscreen Qt tests.'
-"$BUILD/venv/bin/python" -m compileall -q "$ROOT/src" "$ROOT/tests" "$ROOT/run_filen_drop.py"
+"$BUILD/venv/bin/python" -m compileall -q "$ROOT/src" "$ROOT/tests" "$ROOT/run_sharedrop.py"
 QT_QPA_PLATFORM=offscreen PYTHONPATH="$ROOT/src" \
   "$BUILD/venv/bin/python" -m unittest discover -s "$ROOT/tests" -v
 
@@ -34,7 +34,7 @@ QT_QPA_PLATFORM=offscreen PYTHONPATH="$ROOT/src" \
   --clean \
   --onefile \
   --windowed \
-  --name filen-drop \
+  --name sharedrop \
   --paths "$ROOT/src" \
   --exclude-module tkinter \
   --exclude-module PyQt5 \
@@ -42,7 +42,7 @@ QT_QPA_PLATFORM=offscreen PYTHONPATH="$ROOT/src" \
   --exclude-module PySide2 \
   --distpath "$BUILD/dist" \
   --workpath "$BUILD/pyinstaller" \
-  "$ROOT/run_filen_drop.py"
+  "$ROOT/run_sharedrop.py"
 
 rm -rf "$APP_DIR"
 mkdir -p \
@@ -50,13 +50,13 @@ mkdir -p \
   "$APP_DIR/usr/share/applications" \
   "$APP_DIR/usr/share/icons/hicolor/scalable/apps"
 
-install -m 755 "$BUILD/dist/filen-drop" "$APP_DIR/usr/bin/filen-drop"
+install -m 755 "$BUILD/dist/sharedrop" "$APP_DIR/usr/bin/sharedrop"
 install -m 755 "$ROOT/packaging/AppRun" "$APP_DIR/AppRun"
-install -m 644 "$ROOT/packaging/filen-drop.desktop" "$APP_DIR/usr/share/applications/filen-drop.desktop"
-install -m 644 "$ROOT/packaging/filen-drop.svg" "$APP_DIR/usr/share/icons/hicolor/scalable/apps/filen-drop.svg"
-ln -sfn usr/share/applications/filen-drop.desktop "$APP_DIR/filen-drop.desktop"
-ln -sfn usr/share/icons/hicolor/scalable/apps/filen-drop.svg "$APP_DIR/filen-drop.svg"
-ln -sfn usr/share/icons/hicolor/scalable/apps/filen-drop.svg "$APP_DIR/.DirIcon"
+install -m 644 "$ROOT/packaging/sharedrop.desktop" "$APP_DIR/usr/share/applications/sharedrop.desktop"
+install -m 644 "$ROOT/packaging/sharedrop.svg" "$APP_DIR/usr/share/icons/hicolor/scalable/apps/sharedrop.svg"
+ln -sfn usr/share/applications/sharedrop.desktop "$APP_DIR/sharedrop.desktop"
+ln -sfn usr/share/icons/hicolor/scalable/apps/sharedrop.svg "$APP_DIR/sharedrop.svg"
+ln -sfn usr/share/icons/hicolor/scalable/apps/sharedrop.svg "$APP_DIR/.DirIcon"
 
 TOOL=${APPIMAGETOOL:-"$BUILD/appimagetool-$ARCH.AppImage"}
 if [[ ! -f "$TOOL" ]]; then
@@ -67,8 +67,8 @@ fi
 chmod +x "$TOOL"
 
 mkdir -p "$ROOT/dist"
-OUTPUT="$ROOT/dist/FilenDrop-$ARCH.AppImage"
-NEW_OUTPUT="$ROOT/dist/.FilenDrop-$ARCH.new.AppImage"
+OUTPUT="$ROOT/dist/ShareDrop-$ARCH.AppImage"
+NEW_OUTPUT="$ROOT/dist/.ShareDrop-$ARCH.new.AppImage"
 rm -f "$NEW_OUTPUT"
 ARCH="$ARCH" "$TOOL" "$APP_DIR" "$NEW_OUTPUT"
 
@@ -80,7 +80,7 @@ mkdir -p "$VERIFY"
   "$NEW_OUTPUT" --appimage-extract >/dev/null
 )
 test -x "$VERIFY/squashfs-root/AppRun"
-test -x "$VERIFY/squashfs-root/usr/bin/filen-drop"
+test -x "$VERIFY/squashfs-root/usr/bin/sharedrop"
 mv -f "$NEW_OUTPUT" "$OUTPUT"
 
 printf '\nCreated and archive-verified: %s\n' "$OUTPUT"
