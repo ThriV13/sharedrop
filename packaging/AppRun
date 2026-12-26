@@ -2,5 +2,10 @@
 set -eu
 
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+
+# Plasma theme integration lives in app.py (create_application): PyInstaller's
+# PySide6 runtime hook overwrites QT_PLUGIN_PATH, so the system KDE plugins are
+# added through the Qt API there instead of through environment variables here.
+
 export PATH="$HERE/usr/bin:$PATH"
 exec "$HERE/usr/bin/sharedrop" "$@"

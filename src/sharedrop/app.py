@@ -6,7 +6,7 @@ import sys
 import threading
 from pathlib import Path
 
-from PySide6.QtCore import QMimeDatabase, QObject, Qt, QUrl, Signal
+from PySide6.QtCore import QCoreApplication, QMimeDatabase, QObject, Qt, QUrl, Signal
 from PySide6.QtGui import (
     QCloseEvent,
     QDesktopServices,
@@ -894,7 +894,28 @@ class ShareDropWindow(QMainWindow):
         event.accept()
 
 
+def _prefer_system_kde_theme() -> None:
+    """Follow the Plasma theme when a compatible system Qt 6 is present.
+
+    PyInstaller's PySide6 runtime hook overwrites QT_PLUGIN_PATH with the
+    bundled plugins, so the system plugin directory is added through the Qt
+    API instead of the environment. Qt refuses plugins built for a different
+    Qt version, so other systems keep the bundled default look. No style,
+    palette, or stylesheet is forced here.
+    """
+    desktop = os.environ.get("XDG_CURRENT_DESKTOP") or os.environ.get("DESKTOP_SESSION") or ""
+    tokens = set(desktop.replace(":", " ").split())
+    if not tokens.intersection({"KDE", "kde", "plasma", "Plasma"}):
+        return
+    system_plugins = Path("/usr/lib/qt6/plugins")
+    if not (system_plugins / "platformthemes" / "KDEPlasmaPlatformTheme6.so").is_file():
+        return
+    os.environ.setdefault("QT_QPA_PLATFORMTHEME", "kde")
+    QCoreApplication.addLibraryPath(str(system_plugins))
+
+
 def create_application(arguments: list[str]) -> QApplication:
+    _prefer_system_kde_theme()
     qt_app = QApplication(arguments)
     qt_app.setApplicationName("sharedrop")
     qt_app.setApplicationDisplayName("ShareDrop")

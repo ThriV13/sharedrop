@@ -185,7 +185,7 @@ A successful archive check is not a successful GUI or provider test. Test the pa
 
 ### `PySide6` or Qt platform plugin errors
 
-Confirm that the virtual environment is active and that `requirements.txt` was installed for the same Python interpreter used to launch the app. For headless tests, use `QT_QPA_PLATFORM=offscreen`. For a packaged KDE application, compare the bundled Qt platform-theme plugins with the system Qt installation.
+Confirm that the virtual environment is active and that `requirements.txt` was installed for the same Python interpreter used to launch the app. For headless tests, use `QT_QPA_PLATFORM=offscreen`. For a packaged KDE application, `create_application` in `src/sharedrop/app.py` automatically prefers the system KDE platform theme under Plasma when a compatible system Qt 6 is present (added via `QCoreApplication.addLibraryPath`, because PyInstaller's runtime hook overwrites `QT_PLUGIN_PATH`); Qt refuses plugins built for a different Qt version, so other systems keep the bundled look.
 
 ### CLI not found
 

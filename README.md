@@ -111,7 +111,7 @@ ShareDrop does not ask for, display, or intentionally store either service's pas
 
 The app explicitly uses Qt's `QFontDatabase.systemFont(QFontDatabase.GeneralFont)`. It does not force a Qt style, palette, stylesheet, font family, or font size. Standard Qt widgets, native drag-and-drop, and theme icons are used so KDE Plasma can supply the desktop theme.
 
-Actual Breeze/Plasma integration still needs to be checked on the target machine. A bundled Qt runtime may not load the same platform-theme plugins as the system Qt installation, and the layout has not been visually verified with large system fonts.
+On KDE Plasma, the app loads the system KDE platform-theme plugins when a compatible system Qt 6 is present (`create_application` in `src/sharedrop/app.py`), so it follows the desktop theme — verified on the maintainer's machine on 2026-12-26; elsewhere it keeps the bundled default look. The layout has not been visually verified with large system fonts.
 
 The desktop entry advertises image, video, audio, text, and application MIME families. File-manager **Open With** behavior depends on the desktop environment; dropping a file or using **Browse…** works independently of that association.
 
