@@ -7,12 +7,17 @@
 
 pub mod classify;
 pub mod commands;
+pub mod config;
 pub mod job;
 pub mod paths;
 pub mod url;
 
 pub use classify::detect_file_category;
 pub use commands::{build_commands, proton_expiration, validate_job, Commands};
+pub use config::{
+    config_from_value, config_path, config_to_value, legacy_config_path, load_config,
+    load_config_from, save_config, save_config_to, Config,
+};
 pub use job::{default_category_folders, default_cli_command, run_job, CliOutput, Runner};
 pub use paths::{
     make_category_remote_path, make_remote_path, normalize_cli_command, remote_file_parts,
