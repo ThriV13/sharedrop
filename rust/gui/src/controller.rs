@@ -25,6 +25,8 @@ pub mod ffi {
         #[qproperty(QString, source_path)]
         #[qproperty(QString, remote_name)]
         #[qproperty(QString, category)]
+        #[qproperty(QString, detected_category)]
+        #[qproperty(bool, category_auto)]
         #[qproperty(QString, status_text)]
         #[qproperty(QString, result_url)]
         #[qproperty(QString, activity_log)]
@@ -78,6 +80,8 @@ pub struct ControllerRust {
     source_path: QString,
     remote_name: QString,
     category: QString,
+    detected_category: QString,
+    category_auto: bool,
     status_text: QString,
     result_url: QString,
     activity_log: QString,
@@ -137,6 +141,7 @@ impl ffi::Controller {
         ));
         self.as_mut()
             .set_category(QString::from(CATEGORY_OTHER));
+        self.as_mut().set_category_auto(true);
         self.set_status_text(QString::from("Ready"));
     }
 
@@ -191,7 +196,8 @@ impl ffi::Controller {
             .map(|name| name.to_string_lossy().into_owned())
             .unwrap_or_default();
         self.as_mut().set_source_path(QString::from(path));
-        self.as_mut().set_category(QString::from(category));
+        self.as_mut()
+            .set_detected_category(QString::from(category));
         self.as_mut().set_remote_name(QString::from(remote_name));
         self.as_mut().set_result_url(QString::from(""));
         self.set_status_text(QString::from("File selected."));
@@ -208,7 +214,13 @@ impl ffi::Controller {
         let provider = self.provider().to_string();
         let source_path = self.source_path().to_string();
         let remote_name = self.remote_name().to_string();
-        let category = self.category().to_string();
+        // Effective category: the detected one in automatic mode, otherwise
+        // the manual override (mirrors the Python app's "auto" combo data).
+        let category = if *self.category_auto() {
+            self.detected_category().to_string()
+        } else {
+            self.category().to_string()
+        };
         let expires = self.expires().to_string();
         let downloadable = *self.downloadable();
         let filen_cli = self.filen_cli().to_string();

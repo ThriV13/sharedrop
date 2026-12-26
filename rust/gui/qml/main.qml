@@ -7,7 +7,7 @@ import com.sharedrop.app 1.0
 ApplicationWindow {
     id: root
     width: 820
-    height: 760
+    height: 640
     minimumWidth: 480
     minimumHeight: 400
     visible: true
@@ -32,6 +32,20 @@ ApplicationWindow {
     }
     function categoryId(index) { return ["image", "video", "other"][index] }
     function categoryIndex(id) { return id === "image" ? 0 : (id === "video" ? 1 : 2) }
+    function manualCategoryId(comboIndex) { return ["image", "video", "other"][comboIndex - 1] }
+    function effectiveCategory() {
+        return controller.category_auto ? controller.detected_category : controller.category
+    }
+    function categoryDisplayName(id) {
+        if (id === "image") return qsTr("Image")
+        if (id === "video") return qsTr("Video")
+        if (id === "other") return qsTr("Other")
+        return ""
+    }
+    function categoryComboIndex() {
+        if (controller.category_auto) return 0
+        return categoryIndex(controller.category) + 1
+    }
     function folderFor(provider, category) {
         if (provider === "proton") {
             if (category === "image") return controller.proton_image_folder
@@ -43,7 +57,7 @@ ApplicationWindow {
         return controller.filen_other_folder
     }
     function destinationPreview() {
-        var folder = folderFor(controller.provider, controller.category)
+        var folder = folderFor(controller.provider, root.effectiveCategory())
         var name = controller.remote_name
         if (folder === "" || name === "") return ""
         return folder.replace(/\/+$/, "") + "/" + name
@@ -52,7 +66,7 @@ ApplicationWindow {
     Component.onCompleted: {
         controller.initialize()
         providerCombo.currentIndex = providerIndex(controller.provider)
-        categoryCombo.currentIndex = categoryIndex(controller.category)
+        categoryCombo.currentIndex = root.categoryComboIndex()
         expiryCombo.currentIndex = Math.max(0, expiryModel.indexOf(controller.expires))
         downloadableBox.checked = controller.downloadable
         handleSelftest()
@@ -67,6 +81,7 @@ ApplicationWindow {
         if (args.indexOf("--selftest-validation") >= 0) {
             controller.provider = "filen"
             controller.filen_cli = "/bin/true"
+            controller.category_auto = false
             controller.category = "other"
             controller.expires = "7d"
             controller.remote_name = "selftest.txt"
@@ -77,6 +92,7 @@ ApplicationWindow {
         } else if (args.indexOf("--selftest-worker") >= 0) {
             controller.provider = "filen"
             controller.filen_cli = "/bin/true"
+            controller.category_auto = false
             controller.category = "other"
             controller.expires = "7d"
             controller.remote_name = "selftest.txt"
@@ -198,8 +214,28 @@ ApplicationWindow {
                         ComboBox {
                             id: categoryCombo
                             Layout.fillWidth: true
-                            model: [qsTr("Image"), qsTr("Video"), qsTr("Other")]
-                            onActivated: controller.category = root.categoryId(currentIndex)
+                            model: [qsTr("Automatic (detect)"), qsTr("Image"), qsTr("Video"), qsTr("Other")]
+                            onActivated: {
+                                if (currentIndex === 0) {
+                                    controller.category_auto = true
+                                } else {
+                                    controller.category_auto = false
+                                    controller.category = root.manualCategoryId(currentIndex)
+                                }
+                            }
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            color: palette.text
+                            text: {
+                                if (controller.source_path === "")
+                                    return qsTr("Choose a file to detect its type.")
+                                var detected = root.categoryDisplayName(controller.detected_category)
+                                if (controller.category_auto)
+                                    return qsTr("Detected type: %1.").arg(detected)
+                                return qsTr("Detected type: %1; manual type: %2.").arg(detected).arg(root.categoryDisplayName(controller.category))
+                            }
                         }
 
                         Label {
