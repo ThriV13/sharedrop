@@ -14,6 +14,8 @@ pub mod ffi {
         type QString = cxx_qt_lib::QString;
         include!("cxx-qt-lib/qurl.h");
         type QUrl = cxx_qt_lib::QUrl;
+        include!("iconhelper.h");
+        fn sharedrop_set_window_icon(path: &QString);
     }
 
     extern "RustQt" {
@@ -100,6 +102,13 @@ fn append_entry(existing: &str, entry: &str) -> String {
     } else {
         format!("{existing}\n{entry}")
     }
+}
+
+/// Set the application window icon from a resource path. QML
+/// ApplicationWindow has no icon property in Qt 6 and cxx-qt-lib has no
+/// QIcon wrapper, so this goes through the C++ helper in iconhelper.h.
+pub fn set_window_icon(path: &str) {
+    ffi::sharedrop_set_window_icon(&QString::from(path));
 }
 
 impl ffi::Controller {

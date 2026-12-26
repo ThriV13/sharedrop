@@ -3,7 +3,7 @@
 
 mod controller;
 
-use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QUrl};
+use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QString, QUrl};
 
 fn main() {
     // Follow the Plasma theme: prefer the KDE platform theme when running
@@ -21,7 +21,18 @@ fn main() {
     }
 
     let mut app = QGuiApplication::new();
+    if let Some(mut app) = app.as_mut() {
+        app.as_mut().set_application_name(&QString::from("sharedrop"));
+        app.as_mut()
+            .set_application_display_name(&QString::from("ShareDrop"));
+        app.as_mut()
+            .set_application_version(&QString::from(env!("CARGO_PKG_VERSION")));
+    }
     let mut engine = QQmlApplicationEngine::new();
+    // Window icon from the embedded qrc resource (set via the C++ helper;
+    // QML ApplicationWindow has no icon property in Qt 6). QIcon takes
+    // resource paths with the :/ prefix, not qrc:/ URLs.
+    controller::set_window_icon(":/icons/sharedrop.svg");
     if let Some(engine) = engine.as_mut() {
         engine.load(&QUrl::from("qrc:/qt/qml/com/sharedrop/app/qml/main.qml"));
     }

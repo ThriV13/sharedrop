@@ -178,7 +178,7 @@ class ShareDropWindow(QMainWindow):
         drop_title.setAlignment(Qt.AlignCenter)
         drop_layout.addWidget(drop_title)
         drop_subtitle = QLabel(
-            "Photos, videos, and other files are supported. "
+            "Images, videos, and other files are supported. "
             "Nothing uploads until you review and confirm."
         )
         drop_subtitle.setAlignment(Qt.AlignCenter)
@@ -300,7 +300,7 @@ class ShareDropWindow(QMainWindow):
         )
         self.image_folder_edit.setObjectName("imageFolder")
         self.image_folder_edit.setAcceptDrops(False)
-        filen_form.addRow("Photo folder:", self.image_folder_edit)
+        filen_form.addRow("Image folder:", self.image_folder_edit)
         self.other_folder_edit = QLineEdit(
             path_setting("other_folder", DEFAULT_CATEGORY_FOLDERS[CATEGORY_OTHER])
         )
@@ -347,7 +347,7 @@ class ShareDropWindow(QMainWindow):
         )
         self.proton_image_folder_edit.setObjectName("protonImageFolder")
         self.proton_image_folder_edit.setAcceptDrops(False)
-        proton_form.addRow("Photo folder:", self.proton_image_folder_edit)
+        proton_form.addRow("Image folder:", self.proton_image_folder_edit)
         self.proton_other_folder_edit = QLineEdit(
             path_setting(
                 "proton_other_folder",

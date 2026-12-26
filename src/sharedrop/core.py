@@ -38,7 +38,7 @@ CATEGORY_IMAGE = "image"
 CATEGORY_VIDEO = "video"
 CATEGORY_OTHER = "other"
 CATEGORY_LABELS = {
-    CATEGORY_IMAGE: "Photo",
+    CATEGORY_IMAGE: "Image",
     CATEGORY_VIDEO: "Video",
     CATEGORY_OTHER: "Other",
 }

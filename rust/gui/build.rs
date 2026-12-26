@@ -9,5 +9,9 @@ fn main() {
     // the link_qt_object_files feature (static Qt only) is not enabled.
     CxxQtBuilder::new_qml_module(QmlModule::new("com.sharedrop.app").qml_file("qml/main.qml"))
         .files(["src/controller.rs"])
+        .qrc("resources.qrc")
+        .include_dir("include")
         .build();
+    // include_dir does not emit rerun-if-changed itself.
+    println!("cargo::rerun-if-changed=include/iconhelper.h");
 }

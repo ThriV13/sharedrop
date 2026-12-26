@@ -18,8 +18,8 @@ The configuration location moved to `~/.config/sharedrop/config.json`, with auto
 ## Workflow
 
 1. Choose **Filen.io** or **Proton Drive** in the **Storage provider** selector.
-2. Drop one file onto **Share**, or use **Browse…**. Photos, videos, audio, documents, archives, and unknown files can be selected.
-3. Review the detected type and destination. Use **File type** to choose **Automatic (detect)**, **Photo**, **Video**, or **Other** manually.
+2. Drop one file onto **Share**, or use **Browse…**. Images, videos, audio, documents, archives, and unknown files can be selected.
+3. Review the detected type and destination. Use **File type** to choose **Automatic (detect)**, **Image**, **Video**, or **Other** manually.
 4. Edit the **public file name** if needed. This changes only the remote name, not the local file.
 5. Click **Upload & Share…** and confirm the public-sharing dialog.
 6. After a successful upload and link operation, use **Copy link** or **Open link**. Activity records the operation.
@@ -39,7 +39,7 @@ filen --no-input public-link <remote> --expires <value> --no-password <--downloa
 
 Default category destinations are:
 
-- **Photo**: `/Sharing/Photos`
+- **Image**: `/Sharing/Photos`
 - **Video**: `/Sharing/Clips`
 - **Other**: `/Sharing/Files`
 
@@ -67,7 +67,7 @@ Proton uploads into a **parent folder** and takes the remote basename from the l
 
 Default Proton destinations are:
 
-- **Photo**: `/my-files/Sharing/Photos`
+- **Image**: `/my-files/Sharing/Photos`
 - **Video**: `/my-files/Sharing/Clips`
 - **Other**: `/my-files/Sharing/Files`
 

@@ -80,7 +80,7 @@ pub fn provider_label(provider: &str) -> &'static str {
 
 pub fn category_label(category: &str) -> Option<&'static str> {
     match category {
-        CATEGORY_IMAGE => Some("Photo"),
+        CATEGORY_IMAGE => Some("Image"),
         CATEGORY_VIDEO => Some("Video"),
         CATEGORY_OTHER => Some("Other"),
         _ => None,

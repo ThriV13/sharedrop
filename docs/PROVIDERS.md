@@ -32,7 +32,7 @@ The executable is the first array item, so a path containing spaces remains one 
 
 | Category | Default remote folder |
 | --- | --- |
-| Photo | `/Sharing/Photos` |
+| Image | `/Sharing/Photos` |
 | Video | `/Sharing/Clips` |
 | Other | `/Sharing/Files` |
 
@@ -89,7 +89,7 @@ Default category folders are:
 
 | Category | Default remote folder |
 | --- | --- |
-| Photo | `/my-files/Sharing/Photos` |
+| Image | `/my-files/Sharing/Photos` |
 | Video | `/my-files/Sharing/Clips` |
 | Other | `/my-files/Sharing/Files` |
 

@@ -8,12 +8,15 @@ ApplicationWindow {
     id: root
     width: 820
     height: 760
+    minimumWidth: 480
+    minimumHeight: 400
     visible: true
     title: qsTr("ShareDrop")
     color: palette.window
 
     readonly property Controller controller: Controller {}
     readonly property var expiryModel: ["never", "1h", "6h", "1d", "3d", "7d", "14d", "30d"]
+    property bool dropActive: false
 
     FileDialog {
         id: fileDialog
@@ -150,140 +153,187 @@ ApplicationWindow {
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            ScrollView {
-                clip: true
-                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-                ColumnLayout {
-                    width: parent.width - 16
-                    spacing: 10
+            // ---- Share tab (also a drag-and-drop target) ----
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
 
-                    Label { text: qsTr("File"); color: palette.text }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        TextField {
-                            Layout.fillWidth: true
-                            readOnly: true
-                            text: controller.source_path
-                            placeholderText: qsTr("No file selected")
-                        }
-                        Button { text: qsTr("Browse..."); onClicked: fileDialog.open() }
-                    }
+                ScrollView {
+                    id: shareScroll
+                    anchors.fill: parent
+                    clip: true
+                    ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                    ColumnLayout {
+                        width: shareScroll.availableWidth
+                        spacing: 10
 
-                    Label { text: qsTr("Storage provider"); color: palette.text }
-                    ComboBox {
-                        id: providerCombo
-                        Layout.fillWidth: true
-                        model: [qsTr("Filen.io"), qsTr("Proton Drive")]
-                        onActivated: controller.provider = root.providerId(currentIndex)
-                    }
-
-                    Label { text: qsTr("File category"); color: palette.text }
-                    ComboBox {
-                        id: categoryCombo
-                        Layout.fillWidth: true
-                        model: [qsTr("Photo"), qsTr("Video"), qsTr("Other")]
-                        onActivated: controller.category = root.categoryId(currentIndex)
-                    }
-
-                    Label {
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        color: palette.text
-                        text: qsTr("Remote file name (the edited name applies to the upload only; the local file is never renamed)")
-                    }
-                    TextField {
-                        Layout.fillWidth: true
-                        text: controller.remote_name
-                        onTextEdited: controller.remote_name = text
-                    }
-
-                    Label {
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        color: palette.text
-                        text: qsTr("Destination: %1").arg(root.destinationPreview())
-                        visible: root.destinationPreview() !== ""
-                    }
-                    Label {
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        color: palette.text
-                        visible: controller.provider === "filen"
-                        text: qsTr("Note: uploading with a name that already exists replaces the existing file on Filen.io.")
-                    }
-                    Label {
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        color: palette.text
-                        visible: controller.provider === "proton"
-                        text: qsTr("Note: Proton Drive does not replace existing files; uploading the same name creates a new revision (conflict).")
-                    }
-
-                    Label { text: qsTr("Link expiry"); color: palette.text }
-                    ComboBox {
-                        id: expiryCombo
-                        Layout.fillWidth: true
-                        model: root.expiryModel
-                        onActivated: controller.expires = root.expiryModel[currentIndex]
-                    }
-
-                    CheckBox {
-                        id: downloadableBox
-                        text: qsTr("Allow viewers to download the file (Filen.io only)")
-                        visible: controller.provider === "filen"
-                        onClicked: controller.downloadable = checked
-                    }
-
-                    Button {
-                        Layout.fillWidth: true
-                        text: qsTr("Upload & Share...")
-                        enabled: !controller.running && controller.source_path !== ""
-                        onClicked: confirmDialog.open()
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        BusyIndicator { running: controller.running; visible: controller.running }
                         Label {
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
                             color: palette.text
-                            text: controller.status_text
+                            text: qsTr("Drag & drop one file anywhere on this tab, or use Browse... Nothing uploads until you review and confirm.")
                         }
-                    }
 
-                    Label {
-                        text: qsTr("Public link")
-                        color: palette.text
-                        visible: controller.result_url !== ""
-                    }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        visible: controller.result_url !== ""
-                        TextField {
-                            id: linkField
+                        Label { text: qsTr("File"); color: palette.text }
+                        RowLayout {
                             Layout.fillWidth: true
-                            readOnly: true
-                            text: controller.result_url
+                            TextField {
+                                Layout.fillWidth: true
+                                readOnly: true
+                                text: controller.source_path
+                                placeholderText: qsTr("No file selected")
+                            }
+                            Button { text: qsTr("Browse..."); onClicked: fileDialog.open() }
                         }
+
+                        Label { text: qsTr("Storage provider"); color: palette.text }
+                        ComboBox {
+                            id: providerCombo
+                            Layout.fillWidth: true
+                            model: [qsTr("Filen.io"), qsTr("Proton Drive")]
+                            onActivated: controller.provider = root.providerId(currentIndex)
+                        }
+
+                        Label { text: qsTr("File category"); color: palette.text }
+                        ComboBox {
+                            id: categoryCombo
+                            Layout.fillWidth: true
+                            model: [qsTr("Image"), qsTr("Video"), qsTr("Other")]
+                            onActivated: controller.category = root.categoryId(currentIndex)
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            color: palette.text
+                            text: qsTr("Remote file name (the edited name applies to the upload only; the local file is never renamed)")
+                        }
+                        TextField {
+                            Layout.fillWidth: true
+                            text: controller.remote_name
+                            onTextEdited: controller.remote_name = text
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            color: palette.text
+                            text: qsTr("Destination: %1").arg(root.destinationPreview())
+                            visible: root.destinationPreview() !== ""
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            color: palette.text
+                            visible: controller.provider === "filen"
+                            text: qsTr("Note: uploading with a name that already exists replaces the existing file on Filen.io.")
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            color: palette.text
+                            visible: controller.provider === "proton"
+                            text: qsTr("Note: Proton Drive does not replace existing files; uploading the same name creates a new revision (conflict).")
+                        }
+
+                        Label { text: qsTr("Link expiry"); color: palette.text }
+                        ComboBox {
+                            id: expiryCombo
+                            Layout.fillWidth: true
+                            model: root.expiryModel
+                            onActivated: controller.expires = root.expiryModel[currentIndex]
+                        }
+
+                        CheckBox {
+                            id: downloadableBox
+                            text: qsTr("Allow viewers to download the file (Filen.io only)")
+                            visible: controller.provider === "filen"
+                            onClicked: controller.downloadable = checked
+                        }
+
                         Button {
-                            text: qsTr("Copy link")
-                            onClicked: {
-                                linkField.selectAll()
-                                linkField.copy()
+                            Layout.fillWidth: true
+                            text: qsTr("Upload & Share...")
+                            enabled: !controller.running && controller.source_path !== ""
+                            onClicked: confirmDialog.open()
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            BusyIndicator { running: controller.running; visible: controller.running }
+                            Label {
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                color: palette.text
+                                text: controller.status_text
                             }
                         }
-                        Button { text: qsTr("Open link"); onClicked: Qt.openUrlExternally(controller.result_url) }
+
+                        Label {
+                            text: qsTr("Public link")
+                            color: palette.text
+                            visible: controller.result_url !== ""
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            visible: controller.result_url !== ""
+                            TextField {
+                                id: linkField
+                                Layout.fillWidth: true
+                                readOnly: true
+                                text: controller.result_url
+                            }
+                            Button {
+                                text: qsTr("Copy link")
+                                onClicked: {
+                                    linkField.selectAll()
+                                    linkField.copy()
+                                }
+                            }
+                            Button { text: qsTr("Open link"); onClicked: Qt.openUrlExternally(controller.result_url) }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    visible: root.dropActive
+                    color: "transparent"
+                    border.color: palette.highlight
+                    border.width: 2
+                    Label {
+                        anchors.centerIn: parent
+                        text: qsTr("Drop the file to select it")
+                        color: palette.text
+                    }
+                }
+
+                DropArea {
+                    anchors.fill: parent
+                    onEntered: { root.dropActive = true }
+                    onExited: { root.dropActive = false }
+                    onDropped: (drop) => {
+                        root.dropActive = false
+                        if (drop.hasUrls && drop.urls.length > 0) {
+                            // One local file at a time: take the first dropped URL.
+                            controller.setSourceUrl(drop.urls[0])
+                            drop.acceptProposedAction()
+                        }
                     }
                 }
             }
 
+            // ---- Settings tab: one clearly separated group per provider,
+            //      so future providers can be added as new groups ----
             ScrollView {
+                id: settingsScroll
+                Layout.fillWidth: true
+                Layout.fillHeight: true
                 clip: true
                 ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
                 ColumnLayout {
-                    width: parent.width - 16
-                    spacing: 10
+                    width: settingsScroll.availableWidth
+                    spacing: 12
 
                     Label { text: qsTr("Configuration file"); color: palette.text }
                     Label {
@@ -293,56 +343,72 @@ ApplicationWindow {
                         text: controller.config_path
                     }
 
-                    Label { text: qsTr("Filen.io CLI command or absolute path"); color: palette.text }
-                    TextField {
+                    GroupBox {
+                        title: qsTr("Filen.io")
                         Layout.fillWidth: true
-                        text: controller.filen_cli
-                        placeholderText: qsTr("e.g. filen or /usr/bin/filen")
-                        onTextEdited: controller.filen_cli = text
-                    }
-                    Label { text: qsTr("Filen.io Photo folder"); color: palette.text }
-                    TextField {
-                        Layout.fillWidth: true
-                        text: controller.filen_image_folder
-                        onTextEdited: controller.filen_image_folder = text
-                    }
-                    Label { text: qsTr("Filen.io Video folder"); color: palette.text }
-                    TextField {
-                        Layout.fillWidth: true
-                        text: controller.filen_video_folder
-                        onTextEdited: controller.filen_video_folder = text
-                    }
-                    Label { text: qsTr("Filen.io Other folder"); color: palette.text }
-                    TextField {
-                        Layout.fillWidth: true
-                        text: controller.filen_other_folder
-                        onTextEdited: controller.filen_other_folder = text
+                        ColumnLayout {
+                            anchors.fill: parent
+                            spacing: 6
+                            Label { text: qsTr("CLI command or absolute path"); color: palette.text }
+                            TextField {
+                                Layout.fillWidth: true
+                                text: controller.filen_cli
+                                placeholderText: qsTr("e.g. filen or /usr/bin/filen")
+                                onTextEdited: controller.filen_cli = text
+                            }
+                            Label { text: qsTr("Image folder"); color: palette.text }
+                            TextField {
+                                Layout.fillWidth: true
+                                text: controller.filen_image_folder
+                                onTextEdited: controller.filen_image_folder = text
+                            }
+                            Label { text: qsTr("Video folder"); color: palette.text }
+                            TextField {
+                                Layout.fillWidth: true
+                                text: controller.filen_video_folder
+                                onTextEdited: controller.filen_video_folder = text
+                            }
+                            Label { text: qsTr("Other folder"); color: palette.text }
+                            TextField {
+                                Layout.fillWidth: true
+                                text: controller.filen_other_folder
+                                onTextEdited: controller.filen_other_folder = text
+                            }
+                        }
                     }
 
-                    Label { text: qsTr("Proton Drive CLI command or absolute path"); color: palette.text }
-                    TextField {
+                    GroupBox {
+                        title: qsTr("Proton Drive")
                         Layout.fillWidth: true
-                        text: controller.proton_cli
-                        placeholderText: qsTr("e.g. proton-drive or its absolute path")
-                        onTextEdited: controller.proton_cli = text
-                    }
-                    Label { text: qsTr("Proton Drive Photo folder"); color: palette.text }
-                    TextField {
-                        Layout.fillWidth: true
-                        text: controller.proton_image_folder
-                        onTextEdited: controller.proton_image_folder = text
-                    }
-                    Label { text: qsTr("Proton Drive Video folder"); color: palette.text }
-                    TextField {
-                        Layout.fillWidth: true
-                        text: controller.proton_video_folder
-                        onTextEdited: controller.proton_video_folder = text
-                    }
-                    Label { text: qsTr("Proton Drive Other folder"); color: palette.text }
-                    TextField {
-                        Layout.fillWidth: true
-                        text: controller.proton_other_folder
-                        onTextEdited: controller.proton_other_folder = text
+                        ColumnLayout {
+                            anchors.fill: parent
+                            spacing: 6
+                            Label { text: qsTr("CLI command or absolute path"); color: palette.text }
+                            TextField {
+                                Layout.fillWidth: true
+                                text: controller.proton_cli
+                                placeholderText: qsTr("e.g. proton-drive or its absolute path")
+                                onTextEdited: controller.proton_cli = text
+                            }
+                            Label { text: qsTr("Image folder"); color: palette.text }
+                            TextField {
+                                Layout.fillWidth: true
+                                text: controller.proton_image_folder
+                                onTextEdited: controller.proton_image_folder = text
+                            }
+                            Label { text: qsTr("Video folder"); color: palette.text }
+                            TextField {
+                                Layout.fillWidth: true
+                                text: controller.proton_video_folder
+                                onTextEdited: controller.proton_video_folder = text
+                            }
+                            Label { text: qsTr("Other folder"); color: palette.text }
+                            TextField {
+                                Layout.fillWidth: true
+                                text: controller.proton_other_folder
+                                onTextEdited: controller.proton_other_folder = text
+                            }
+                        }
                     }
 
                     Label {
@@ -360,7 +426,10 @@ ApplicationWindow {
                 }
             }
 
+            // ---- Activity tab ----
             ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
                 spacing: 8
                 TextArea {
                     id: logArea
