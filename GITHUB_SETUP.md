@@ -22,7 +22,7 @@ Confirm that there are no local configuration files, credentials, tokens, privat
 
 ### License decision
 
-No license is included because choosing legal terms is the maintainer's decision. Before a public open-source release, choose an appropriate license and add its text at the repository root. GitHub's [Choose a License](https://choosealicense.com/) guide can help compare common options. If the intended repository is private and proprietary, keep it private and do not imply that visitors have reuse rights.
+The maintainer chose GPL-3.0 on 2026-12-26; the full text is in [LICENSE](LICENSE). Changing the license remains the maintainer's decision — GitHub's [Choose a License](https://choosealicense.com/) guide can help compare options. If the repository is ever kept private and proprietary, do not imply that visitors have reuse rights.
 
 ## 3. Option A: publish with GitHub CLI
 

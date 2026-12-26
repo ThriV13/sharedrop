@@ -27,21 +27,25 @@ Native execution was available on the maintainer's x86_64 machine (Python 3.14.1
 - `QT_QPA_PLATFORM=offscreen PYTHONPATH=src python3 -m unittest discover -s tests -v` — **Ran 32 tests, OK** (15 core + 7 Proton + 10 offscreen Qt), exit 0.
 - `bash build-appimage.sh` — exit 0. The script created a clean `.build/venv`, installed `requirements-build.txt`, re-ran compilation and all 32 tests (passing), built the one-file PyInstaller executable, assembled the AppDir, downloaded appimagetool (continuous build 370), and produced `dist/FilenDrop-x86_64.AppImage` (83,229,176 bytes, SHA-256 `34fb5e817645fb67b3f481b3ff5b14ed790d1ea9212b75e037a614ff240821c4`). Its extraction check passed (`AppRun` and `usr/bin/filen-drop` executable).
 - Offscreen boot smoke test of the packaged AppImage (`QT_QPA_PLATFORM=offscreen`, `FILEN_DROP_CONFIG` pointed at a temp file, 20 s timeout): the application started, built its UI, and ran until the timeout killed it (exit 124) with no error output. No config file was written.
+- Clean-checkout run: a fresh `git clone` of `origin/main` (`b79aa33`) was made to `/tmp/filen-drop-clean`; `python3 -m compileall -q src tests run_filen_drop.py` exited 0 and `QT_QPA_PLATFORM=offscreen PYTHONPATH=src python3 -m unittest discover -s tests` reported **Ran 32 tests, OK** (same environment as above).
+- Maintainer desktop test (2026-12-26): the packaged AppImage was used on the maintainer's desktop, including a **real Filen.io upload and public-link creation with a non-sensitive file**. Real Proton Drive operations were not tested.
+- License decision (2026-12-26): the maintainer chose **GPL-3.0**; the canonical license text was added as `LICENSE` at the repository root.
+- Release (2026-12-26): `v0.4.0` was tagged and published as a GitHub **pre-release** on `ThriV13/sharedrop` with `FilenDrop-x86_64.AppImage` attached, at the maintainer's explicit request while the items below remain unrun; the release notes list them.
 - Known packaging wart: appimagetool warned that the AppDir `.DirIcon` is an SVG symlink. It created the AppImage anyway but stated that a future release will refuse an invalid `.DirIcon` (it expects a PNG). The icon may not render in some file managers; convert it to PNG before the next build.
 
-These results establish Python syntax, the automated suite, AppImage archive integrity, and an offscreen boot only. They do not establish GUI behavior on a real display, Plasma integration, or real provider behavior.
+These results establish Python syntax, the automated suite (including from a clean checkout), AppImage archive integrity, an offscreen boot, and one real Filen.io success path on the maintainer's desktop. They do not establish the full manual matrix, Plasma integration details, or real Proton Drive behavior.
 
 ## Not executed for this revision
 
 The following remain unrun:
 
-- A source or AppImage GUI launch on a real display (only offscreen runs were performed).
+- Plasma/Breeze theme details, large-font layout, native drag-and-drop, clipboard, and desktop-association checks (the maintainer's desktop session covered launch and one Filen.io upload, not the full matrix).
 - Real MIME detection across photos, camera/raw images, videos, documents, and ambiguous extensions.
-- Native drag-and-drop, clipboard, desktop association, Plasma/Breeze integration, and large-font layout checks.
-- Real Filen or Proton authentication, uploads, public links, conflict handling, expiration, existing-link settings, playback, and downloads.
-- CI or a release.
+- Real Proton Drive authentication, uploads, public links, conflict handling, expiration, and existing-link settings.
+- Filen.io failure paths, same-name conflict behavior, expiration options, and the viewer-download toggle (only the success path was exercised).
+- CI.
 
-An AppImage was generated and archive-verified in this session (see above); it has not been tested on a real desktop or with real provider accounts. The preparation-handoff source ZIP was checked for structure and embedded file bytes only. A local Git repository was initialized and the initial commit was pushed to a new private GitHub repository in this session; no CI workflow or release exists.
+An AppImage was generated and archive-verified in this session (see above) and has since been used on the maintainer's desktop for a real Filen.io upload and link. The preparation-handoff source ZIP was checked for structure and embedded file bytes only. A local Git repository was initialized, reconciled with the remote, and the `v0.4.0` pre-release was published on `ThriV13/sharedrop` in this session; no CI workflow exists.
 
 ## Build invocation
 
@@ -51,7 +55,7 @@ Use this command on an authorized Linux machine with network access:
 bash build-appimage.sh
 ```
 
-Invoking through `bash` does not depend on an executable bit surviving a source copy. The script installs `AppRun` with mode `0755` inside the AppDir, but that packaging step has not been executed here.
+Invoking through `bash` does not depend on an executable bit surviving a source copy. The script installs `AppRun` with mode `0755` inside the AppDir; this was executed successfully on 2026-12-26 (see the evidence section).
 
 The build installs dependencies, runs compilation and tests, builds with PyInstaller, assembles the AppImage, and performs archive checks before replacing the architecture-specific output. An archive check alone does not prove GUI or provider behavior.
 
@@ -64,7 +68,7 @@ python -m compileall -q src tests run_filen_drop.py
 QT_QPA_PLATFORM=offscreen PYTHONPATH=src python -m unittest discover -s tests -v
 ```
 
-These checks were run once on the maintainer's machine (results above); re-run them from a clean checkout before any release. Record the actual commands and results. If a check cannot run, leave it explicitly listed as unrun.
+These checks were run on the maintainer's machine and again from a fresh clone of `origin/main` (results above). Re-run them from a clean checkout before any future release. Record the actual commands and results. If a check cannot run, leave it explicitly listed as unrun.
 
 ## Required manual matrix
 
@@ -109,3 +113,5 @@ These checks were run once on the maintainer's machine (results above); re-run t
 ## Release rule
 
 Do not tag or publish a release until the clean-checkout checks, relevant manual matrix, license decision, security review, and packaged-app test are complete. Update this file with evidence rather than assumed results.
+
+Exception recorded 2026-12-26: the maintainer explicitly authorized the `v0.4.0` **pre-release** while the unrun items above remain open; the release notes list them, and the pre-release label marks the draft status.

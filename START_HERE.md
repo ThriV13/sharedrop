@@ -48,6 +48,6 @@ bash build-appimage.sh
 - Keep the work local and private until you explicitly approve a GitHub push.
 - Never commit passwords, tokens, credential-bearing configuration, environment dumps, private links, logs, or private infrastructure details.
 - Use non-sensitive test files and leave the existing server-side Filen setup untouched.
-- No license has been selected. Choose one before public open-source distribution.
+- Licensed under GPL-3.0; see `LICENSE`.
 - No CI workflow is included because none has been validated here.
 - No GitHub repository was created or pushed during preparation.

@@ -100,4 +100,4 @@ Keep commits focused and describe why the change is needed when the subject alon
 
 ## License
 
-No license has been selected for this handoff. The maintainer must choose and add one before making the repository public as open source. Contributions should not assume a license that the repository does not contain.
+FilenDrop is licensed under GPL-3.0; see [LICENSE](LICENSE). Contributions are accepted under the same license.

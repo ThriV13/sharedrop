@@ -4,7 +4,7 @@ FilenDrop is a small PySide6 / Qt 6 desktop app for uploading one local file and
 
 The app name and configuration location are retained for compatibility. This is an unofficial third-party frontend; it does not bundle either CLI and does not use Proton branding.
 
-> **Development draft:** compilation, the automated tests, and the AppImage build have been run on the maintainer's machine, but GUI behavior on a real display and real provider operations have not been verified for this revision. See [VERIFICATION.md](VERIFICATION.md) before relying on it or publishing a release.
+> **Development draft:** compilation, the automated tests (including from a clean checkout), and the AppImage build have been run on the maintainer's machine, and a real Filen.io upload was tested on their desktop — but real Proton Drive operations and parts of the manual matrix remain unverified for this revision. See [VERIFICATION.md](VERIFICATION.md) before relying on it.
 
 ## Project documentation
 
@@ -174,7 +174,7 @@ QT_QPA_PLATFORM=offscreen PYTHONPATH=src python3 -m unittest discover -s tests -
 
 The test files define 22 core tests (15 Filen/general tests and 7 Proton tests) plus 10 offscreen Qt smoke tests. They cover command arrays, category routing, manual override, legacy configuration, provider switching, Proton expiration and JSON URL parsing, temporary-name staging, and failed-upload short-circuiting.
 
-Compilation, all 32 automated tests, and the AppImage build were run on the maintainer's machine on 2026-12-26 (Python 3.14.10, PySide6 6.12.1); exact commands, results, and remaining gaps are recorded in [VERIFICATION.md](VERIFICATION.md). GUI launch on a real display, Plasma and large-font behavior, and real authentication, upload, or public-link operations remain unverified for this 0.4.0 draft.
+Compilation, all 32 automated tests (including from a clean checkout), and the AppImage build were run on the maintainer's machine on 2026-12-26 (Python 3.14.10, PySide6 6.12.1), and the packaged AppImage was used on the maintainer's desktop for a real Filen.io upload and public link. Exact commands, results, and remaining gaps are recorded in [VERIFICATION.md](VERIFICATION.md). Real Proton Drive operations, Filen.io failure paths, and Plasma/large-font/drag-and-drop details remain unverified for this 0.4.0 draft.
 
 Before relying on a rebuilt AppImage, manually test both providers with non-sensitive files: each category and destination, edited remote names, same-name conflicts, expiration, existing Proton link settings, missing parent folders, drag-and-drop, settings persistence, Plasma/theme and system-font behavior, desktop association, copy/open link, and failed uploads. Test the packaged AppImage as well as a source run.
 
@@ -193,4 +193,4 @@ Public links can expose the uploaded file to anyone who has the link. Review the
 
 ## License and repository status
 
-No license has been selected for this handoff. The maintainer must choose and add one before public open-source distribution. The recommended first GitHub repository is private; follow [GITHUB_SETUP.md](GITHUB_SETUP.md) for the initial push and the branch-and-pull-request agent workflow.
+FilenDrop is licensed under the GNU General Public License v3.0; see [LICENSE](LICENSE). Copyright (C) 2026 ShareDrop contributors. The repository remains private during development; follow [GITHUB_SETUP.md](GITHUB_SETUP.md) for the branch-and-pull-request agent workflow.
