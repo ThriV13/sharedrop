@@ -1,0 +1,13 @@
+use cxx_qt_build::{CxxQtBuilder, QmlModule};
+
+fn main() {
+    // QML module URI "com.sharedrop.app" (imported in QML as
+    // `import com.sharedrop.app 1.0`); resources load from
+    // qrc:/qt/qml/com/sharedrop/app/qml/main.qml.
+    // Qt Core is always linked; Qt Gui/Qml/QuickControls come from the
+    // cxx-qt-lib qt_full feature. System Qt 6 is linked dynamically, so
+    // the link_qt_object_files feature (static Qt only) is not enabled.
+    CxxQtBuilder::new_qml_module(QmlModule::new("com.sharedrop.app").qml_file("qml/main.qml"))
+        .files(["src/controller.rs"])
+        .build();
+}
