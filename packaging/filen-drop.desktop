@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Filen Drop
+Comment=Upload one file to Filen.io or Proton Drive and create a public link
+Exec=filen-drop %f
+Icon=filen-drop
+Terminal=false
+Categories=Utility;Network;FileTransfer;
+MimeType=image/*;video/*;audio/*;text/*;application/*;
+StartupNotify=true
+StartupWMClass=filen-drop

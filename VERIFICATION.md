@@ -1,0 +1,111 @@
+# Verification status
+
+## FilenDrop 0.4.0 development draft
+
+Date: 2026-12-26.
+
+This revision contains the Filen.io/Proton Drive provider selector, independent provider settings, Proton command construction, JSON public-link parsing, ISO UTC expiration conversion, temporary-name staging, and the original Filen compatibility flow. It also contains GitHub, contributor, security, development, provider, and coding-agent documentation.
+
+**This is not a verified release.**
+
+## Evidence available
+
+- Source and documentation files were inspected with lightweight file/text tools.
+- The test files define 15 general/Filen tests, 7 Proton tests, and 10 offscreen Qt tests. These counts describe definitions, not passing results.
+- Official Proton Drive CLI references were consulted for upload arguments, conflict strategies, path roots, sharing options, JSON output, and authentication.
+- Official GitHub CLI and AGENTS.md references were consulted for the publishing and agent-workflow instructions.
+- Lightweight checks found no conflict markers or duplicate future imports in the checked Python files.
+- A source ZIP was assembled with lightweight tooling for the download handoff. Its structure, entry names, CRCs, and embedded file bytes were checked programmatically.
+
+These checks do not establish Python syntax, Qt API compatibility, runtime behavior, or AppImage integrity. The source ZIP check covers only the handoff archive's structure and contents.
+
+## Evidence recorded 2026-12-26 (maintainer machine, agent session)
+
+Native execution was available on the maintainer's x86_64 machine (Python 3.14.10, PySide6 6.12.1 from system site-packages). Commands ran with `LD_LIBRARY_PATH` cleared because the agent sandbox injects an older `libstdc++` that breaks the PySide6 import; that is an environment quirk, not a project issue.
+
+- `python3 -m compileall -q src tests run_filen_drop.py` — exit 0, no errors. First run on a `/tmp` copy to keep the source tree free of `__pycache__`; the build script re-ran it in place.
+- `QT_QPA_PLATFORM=offscreen PYTHONPATH=src python3 -m unittest discover -s tests -v` — **Ran 32 tests, OK** (15 core + 7 Proton + 10 offscreen Qt), exit 0.
+- `bash build-appimage.sh` — exit 0. The script created a clean `.build/venv`, installed `requirements-build.txt`, re-ran compilation and all 32 tests (passing), built the one-file PyInstaller executable, assembled the AppDir, downloaded appimagetool (continuous build 370), and produced `dist/FilenDrop-x86_64.AppImage` (83,229,176 bytes, SHA-256 `34fb5e817645fb67b3f481b3ff5b14ed790d1ea9212b75e037a614ff240821c4`). Its extraction check passed (`AppRun` and `usr/bin/filen-drop` executable).
+- Offscreen boot smoke test of the packaged AppImage (`QT_QPA_PLATFORM=offscreen`, `FILEN_DROP_CONFIG` pointed at a temp file, 20 s timeout): the application started, built its UI, and ran until the timeout killed it (exit 124) with no error output. No config file was written.
+- Known packaging wart: appimagetool warned that the AppDir `.DirIcon` is an SVG symlink. It created the AppImage anyway but stated that a future release will refuse an invalid `.DirIcon` (it expects a PNG). The icon may not render in some file managers; convert it to PNG before the next build.
+
+These results establish Python syntax, the automated suite, AppImage archive integrity, and an offscreen boot only. They do not establish GUI behavior on a real display, Plasma integration, or real provider behavior.
+
+## Not executed for this revision
+
+The following remain unrun:
+
+- A source or AppImage GUI launch on a real display (only offscreen runs were performed).
+- Real MIME detection across photos, camera/raw images, videos, documents, and ambiguous extensions.
+- Native drag-and-drop, clipboard, desktop association, Plasma/Breeze integration, and large-font layout checks.
+- Real Filen or Proton authentication, uploads, public links, conflict handling, expiration, existing-link settings, playback, and downloads.
+- CI or a release.
+
+An AppImage was generated and archive-verified in this session (see above); it has not been tested on a real desktop or with real provider accounts. The preparation-handoff source ZIP was checked for structure and embedded file bytes only. A local Git repository was initialized and the initial commit was pushed to a new private GitHub repository in this session; no CI workflow or release exists.
+
+## Build invocation
+
+Use this command on an authorized Linux machine with network access:
+
+```bash
+bash build-appimage.sh
+```
+
+Invoking through `bash` does not depend on an executable bit surviving a source copy. The script installs `AppRun` with mode `0755` inside the AppDir, but that packaging step has not been executed here.
+
+The build installs dependencies, runs compilation and tests, builds with PyInstaller, assembles the AppImage, and performs archive checks before replacing the architecture-specific output. An archive check alone does not prove GUI or provider behavior.
+
+## Required clean-checkout checks
+
+From the repository root, with the runtime dependencies installed:
+
+```bash
+python -m compileall -q src tests run_filen_drop.py
+QT_QPA_PLATFORM=offscreen PYTHONPATH=src python -m unittest discover -s tests -v
+```
+
+These checks were run once on the maintainer's machine (results above); re-run them from a clean checkout before any release. Record the actual commands and results. If a check cannot run, leave it explicitly listed as unrun.
+
+## Required manual matrix
+
+### Desktop
+
+- Source and packaged AppImage launch.
+- Plasma colors, icons, widget style, spacing, and general system font, including a large-font session.
+- One-file drag-and-drop and file browsing.
+- Photo, Video, Other, ambiguous formats, and manual category override.
+- Copy link, Open link, Copy log, and Clear log.
+- Desktop file association where supported.
+
+### Configuration
+
+- Independent Filen and Proton CLI paths and category folders.
+- Provider selection persistence after restart.
+- Legacy Filen `folder` migration, including a custom video destination.
+- Shared expiry and Filen-only download-preference behavior.
+- Confirmation that local configuration and credentials are not tracked by Git.
+
+### Filen.io
+
+- Full destination preview and same-name replacement warning.
+- Photo, Video, and Other uploads with non-sensitive files.
+- Remote-name editing without local rename.
+- Expiration and viewer-download options.
+- Public-link creation, URL extraction, Copy link, and Open link.
+- Failed upload with no subsequent public-link command.
+
+### Proton Drive
+
+- `/my-files/Sharing/...` destinations and existing parent folders.
+- Rejection of unsupported roots and unsafe names.
+- Temporary hard-link/copy behavior for edited names, including cleanup after success and failure.
+- Differing same-name revisions and identical-content skips.
+- Relative expiry conversion and the behavior of `never`.
+- Viewer links and the absence of a promised download restriction.
+- Existing link password and expiration settings before reusing a filename.
+- Validated `urlAccess.url` extraction without publishing full sharing JSON.
+- Failed upload with no subsequent public-link command.
+
+## Release rule
+
+Do not tag or publish a release until the clean-checkout checks, relevant manual matrix, license decision, security review, and packaged-app test are complete. Update this file with evidence rather than assumed results.

@@ -1,0 +1,45 @@
+# Python and virtual environments
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Build and release outputs
+.build/
+dist/
+*.AppImage
+*.zip
+*.tar
+*.tar.gz
+*.spec
+
+# Local application and CLI configuration
+config.json
+config.local.json
+*.credentials
+*.credential
+*.token
+*.secret
+*.key
+*.pem
+*.p12
+.env
+.env.*
+!.env.example
+
+# Logs and crash data
+*.log
+*.crash
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/

@@ -1,1 +1,196 @@
-# sharedrop
+# FilenDrop 0.4.0
+
+FilenDrop is a small PySide6 / Qt 6 desktop app for uploading one local file and creating a public link. It supports **Filen.io** and **Proton Drive**, with a provider selector above the **Share**, **Settings**, and **Activity** tabs.
+
+The app name and configuration location are retained for compatibility. This is an unofficial third-party frontend; it does not bundle either CLI and does not use Proton branding.
+
+> **Development draft:** compilation, the automated tests, and the AppImage build have been run on the maintainer's machine, but GUI behavior on a real display and real provider operations have not been verified for this revision. See [VERIFICATION.md](VERIFICATION.md) before relying on it or publishing a release.
+
+## Project documentation
+
+- [Development and architecture](docs/DEVELOPMENT.md)
+- [Provider contracts](docs/PROVIDERS.md)
+- [Coding-agent instructions](AGENTS.md)
+- [Contributing](CONTRIBUTING.md)
+- [Security and privacy](SECURITY.md)
+- [GitHub and agentic-workflow setup](GITHUB_SETUP.md)
+
+## Workflow
+
+1. Choose **Filen.io** or **Proton Drive** in the **Storage provider** selector.
+2. Drop one file onto **Share**, or use **Browse…**. Photos, videos, audio, documents, archives, and unknown files can be selected.
+3. Review the detected type and destination. Use **File type** to choose **Automatic (detect)**, **Photo**, **Video**, or **Other** manually.
+4. Edit the **public file name** if needed. This changes only the remote name, not the local file.
+5. Click **Upload & Share…** and confirm the public-sharing dialog.
+6. After a successful upload and link operation, use **Copy link** or **Open link**. Activity records the operation.
+
+Nothing is uploaded before confirmation. Only one file is accepted at a time. A failed upload stops the job before the public-link command.
+
+## Provider-specific behavior
+
+### Filen.io
+
+The existing Filen command flow is preserved and uses argument arrays without a shell:
+
+```text
+filen --no-input upload --resume <source> <remote>
+filen --no-input public-link <remote> --expires <value> --no-password <--download|--no-download>
+```
+
+Default category destinations are:
+
+- **Photo**: `/Sharing/Photos`
+- **Video**: `/Sharing/Clips`
+- **Other**: `/Sharing/Files`
+
+The three destinations are editable as full remote paths. The previous `folder` setting remains the video destination for compatibility, and is saved alongside `video_folder`. A legacy custom video folder outside `/Sharing` is retained until edited.
+
+A same-name remote file may be replaced by the Filen CLI; the confirmation dialog warns about this. Create missing remote parent folders first if the installed Filen CLI does not create them automatically.
+
+### Proton Drive
+
+The app targets the documented Proton Drive CLI interface. The official reference checked on 2026-12-26 describes Drive CLI v0.9.0; check the installed CLI's help if using another version.
+
+Upload and link commands are constructed as argument arrays without a shell:
+
+```text
+proton-drive filesystem upload --json --skip-thumbnails \
+  --folder-conflict-strategy merge \
+  --file-conflict-strategy create-new-revision \
+  <source> <parent-folder>
+
+proton-drive sharing set-url --json --role viewer \
+  [--expiration <ISO-8601-UTC-timestamp>] <remote-file>
+```
+
+Proton uploads into a **parent folder** and takes the remote basename from the local source. If the edited public name differs from the source basename, FilenDrop creates a temporary hard link, or a `shutil.copy2` fallback, with the requested name. The temporary item is removed afterward; the original local file is not renamed.
+
+Default Proton destinations are:
+
+- **Photo**: `/my-files/Sharing/Photos`
+- **Video**: `/my-files/Sharing/Clips`
+- **Other**: `/my-files/Sharing/Files`
+
+Proton destinations must be under `/my-files`, `/devices`, or `/shared-with-me`. Parent folders must already exist; the app does not invent or run a folder-creation command. The official CLI provides `filesystem create-folder` for preparing them separately.
+
+`--file-conflict-strategy create-new-revision` creates a new revision for a differing same-name file. Proton automatically skips a file with the same name and content. The app still proceeds to create or update the public link after a successful CLI exit.
+
+Relative expiry choices are converted to ISO 8601 UTC timestamps. **never** omits `--expiration`. Proton creates a viewer link; it has no documented equivalent to Filen's `--no-download` option. Therefore the download checkbox is Filen-only, its Filen value is preserved, and Proton jobs do not claim to restrict downloads.
+
+The app does not supply a Proton link password. It also does not verify how the CLI preserves or changes password and expiration settings on an already-existing public link. Check those settings in Proton Drive before sharing, especially when reusing a remote filename.
+
+## Settings and CLI discovery
+
+Settings are stored in:
+
+```text
+~/.config/filen-drop/config.json
+```
+
+They are saved when changed and when the window closes. The selected provider is stored as `provider` (`filen` or `proton`). Filen and Proton have independent CLI paths and category folders:
+
+- Filen: `cli`, `folder`, `image_folder`, `video_folder`, `other_folder`
+- Proton: `proton_cli`, `proton_image_folder`, `proton_video_folder`, `proton_other_folder`
+- Shared link settings: `expires`; `downloadable` applies only to Filen
+
+If no path is configured, Filen discovery checks `filen` on `PATH`, then `~/.filen-cli/bin/filen`. Proton discovery checks `proton-drive` on `PATH`, then `~/.local/bin/proton-drive` and `~/proton-drive`. A leading `~` in a configured executable is expanded without invoking a shell. Use **Browse…** to select an executable explicitly.
+
+Authenticate each CLI separately outside the app. For Proton Drive, the documented command is:
+
+```bash
+proton-drive auth login
+```
+
+FilenDrop does not ask for, display, or intentionally store either service's password, API key, or session token. Do not put credentials in the CLI path or destination fields.
+
+## Interface and desktop integration
+
+- **Share**: provider-aware file selection, detected/manual type, destination preview, editable remote filename, upload progress, and the resulting public link.
+- **Settings**: independent Filen/Proton CLI paths and photo/video/other destinations, link expiration, and the Filen download option.
+- **Activity**: operation log, with **Copy log** and **Clear log** actions.
+
+The app explicitly uses Qt's `QFontDatabase.systemFont(QFontDatabase.GeneralFont)`. It does not force a Qt style, palette, stylesheet, font family, or font size. Standard Qt widgets, native drag-and-drop, and theme icons are used so KDE Plasma can supply the desktop theme.
+
+Actual Breeze/Plasma integration still needs to be checked on the target machine. A bundled Qt runtime may not load the same platform-theme plugins as the system Qt installation, and the layout has not been visually verified with large system fonts.
+
+The desktop entry advertises image, video, audio, text, and application MIME families. File-manager **Open With** behavior depends on the desktop environment; dropping a file or using **Browse…** works independently of that association.
+
+## Requirements
+
+- Linux x86_64 or aarch64.
+- Python 3.10 or newer for running from source.
+- PySide6-Essentials `>=6.8,<7` for QtCore, QtGui, and QtWidgets.
+- The Filen CLI and/or Proton Drive CLI, installed and authenticated separately.
+
+Install the source-run dependency with:
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+## Run from source
+
+```bash
+PYTHONPATH=src python3 run_filen_drop.py
+```
+
+Or, inside the virtual environment:
+
+```bash
+PYTHONPATH=src python run_filen_drop.py
+```
+
+## Build an AppImage
+
+On the Linux machine where the AppImage will be used, with network access:
+
+```bash
+bash build-appimage.sh
+```
+
+Invoking the script through `bash` also works when a source copy has not preserved its executable bit.
+
+The script:
+
+1. Creates a clean `.build/venv` and installs runtime and build dependencies.
+2. Runs Python compilation and all core/offscreen Qt tests.
+3. Builds a one-file PyInstaller application.
+4. Assembles an AppDir and runs `appimagetool`.
+5. Extracts the new AppImage to verify its archive and launchers.
+6. Replaces `dist/FilenDrop-<architecture>.AppImage` only after those checks pass.
+
+Only the output for the machine's architecture is produced. The build needs network access to download Python packages and `appimagetool`.
+
+## Tests and verification status
+
+Run the checks on the target Linux machine with:
+
+```bash
+python3 -m compileall -q src tests run_filen_drop.py
+QT_QPA_PLATFORM=offscreen PYTHONPATH=src python3 -m unittest discover -s tests -v
+```
+
+The test files define 22 core tests (15 Filen/general tests and 7 Proton tests) plus 10 offscreen Qt smoke tests. They cover command arrays, category routing, manual override, legacy configuration, provider switching, Proton expiration and JSON URL parsing, temporary-name staging, and failed-upload short-circuiting.
+
+Compilation, all 32 automated tests, and the AppImage build were run on the maintainer's machine on 2026-12-26 (Python 3.14.10, PySide6 6.12.1); exact commands, results, and remaining gaps are recorded in [VERIFICATION.md](VERIFICATION.md). GUI launch on a real display, Plasma and large-font behavior, and real authentication, upload, or public-link operations remain unverified for this 0.4.0 draft.
+
+Before relying on a rebuilt AppImage, manually test both providers with non-sensitive files: each category and destination, edited remote names, same-name conflicts, expiration, existing Proton link settings, missing parent folders, drag-and-drop, settings persistence, Plasma/theme and system-font behavior, desktop association, copy/open link, and failed uploads. Test the packaged AppImage as well as a source run.
+
+## References
+
+- Proton Drive CLI upload: https://developer.proton.me/drive-cli/reference/filesystem-upload
+- Proton Drive CLI public links: https://developer.proton.me/drive-cli/reference/sharing-set-url
+- Proton Drive CLI paths: https://developer.proton.me/drive-cli/reference/paths
+- Proton Drive CLI scripting: https://developer.proton.me/drive-cli/guides/scripting
+- Proton Drive CLI setup and authentication: https://developer.proton.me/drive-cli/guides/get-started
+- Filen CLI documentation: https://docs.filen.io/docs/cli-rs/readme/
+
+## Security note
+
+Public links can expose the uploaded file to anyone who has the link. Review the provider, destination, expiration, and existing link settings before confirming. Do not share CLI configuration, authentication data, tokens, or environment dumps when requesting help. See [SECURITY.md](SECURITY.md) for log-redaction and reporting guidance.
+
+## License and repository status
+
+No license has been selected for this handoff. The maintainer must choose and add one before public open-source distribution. The recommended first GitHub repository is private; follow [GITHUB_SETUP.md](GITHUB_SETUP.md) for the initial push and the branch-and-pull-request agent workflow.
