@@ -26,6 +26,7 @@ fn main() {
         engine.load(&QUrl::from("qrc:/qt/qml/com/sharedrop/app/qml/main.qml"));
     }
     if let Some(app) = app.as_mut() {
-        app.exec();
+        // Propagate the exit code (the QML self-tests use Qt.exit(code)).
+        std::process::exit(app.exec());
     }
 }
