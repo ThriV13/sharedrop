@@ -1,6 +1,7 @@
 * text=auto eol=lf
 *.sh text eol=lf
 *.py text eol=lf
+*.rs text eol=lf
 *.md text eol=lf
 *.svg text eol=lf
 *.AppImage binary
