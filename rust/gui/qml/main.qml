@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Dialogs
@@ -11,14 +12,26 @@ ApplicationWindow {
     height: 620
     minimumWidth: 660
     minimumHeight: 520
-    // --background (autostart) starts hidden in the tray; without an
-    // available tray the window stays visible so the app stays reachable.
-    visible: !startBackground || !trayIcon.available
+    // --background (autostart) and external file launches (context menu /
+    // Open With) start hidden — the file flow shows only the confirmation
+    // popup; without an available tray the window stays visible so the app
+    // stays reachable.
+    visible: (!startBackground && !startWithFile) || !trayIcon.available
     title: qsTr("ShareDrop")
     color: palette.window
 
     readonly property Controller controller: Controller {}
     readonly property bool startBackground: Qt.application.arguments.indexOf("--background") >= 0
+    // Launched with a file argument: first argument that is not a --flag,
+    // the same rule as sharedrop_startup_file() in the C++ helper.
+    readonly property bool startWithFile: {
+        var args = Qt.application.arguments
+        for (var i = 1; i < args.length; ++i) {
+            if (args[i].indexOf("--") !== 0)
+                return true
+        }
+        return false
+    }
     readonly property var expiryModel: [
         { text: qsTr("Never"), value: "never" },
         { text: qsTr("1 hour"), value: "1h" },
@@ -48,15 +61,39 @@ ApplicationWindow {
     }
 
     // External launch with a file (context menu / Open With, or a path
-    // forwarded by another instance): load the file, show the window, and
-    // ask for confirmation before uploading.
-    function handleExternalFile(path) {
+    // forwarded by another instance): load the file and show ONLY the
+    // confirmation popup — the main window stays hidden for a seamless
+    // share flow. freshLaunch is true when this process was started solely
+    // for this file (context menu on a not-yet-running app).
+    property bool externalFreshLaunch: false
+
+    function handleExternalFile(path, freshLaunch) {
         if (path === "")
             return
         console.log("EXTERNAL-FILE: " + path)
         controller.setSourcePath(path)
-        showWindow()
-        confirmDialog.open()
+        externalFreshLaunch = freshLaunch === true
+        confirmWindow.show()
+        confirmWindow.raise()
+        confirmWindow.requestActivate()
+    }
+
+    // Confirm: hide the popup and upload in the background; progress and the
+    // result link are tracked via the tray icon and notifications.
+    function confirmExternalUpload() {
+        confirmWindow.hide()
+        externalFreshLaunch = false
+        controller.startUpload()
+    }
+
+    // Cancel: hide the popup; when the app was launched solely for this file
+    // there is nothing left to do, so quit instead of lingering in the tray.
+    function cancelExternalUpload() {
+        confirmWindow.hide()
+        var quit = externalFreshLaunch
+        externalFreshLaunch = false
+        if (quit)
+            Qt.quit()
     }
 
     FileDialog {
@@ -122,10 +159,10 @@ ApplicationWindow {
         downloadableBox.checked = controller.downloadable
         autostartBox.checked = controller.autostart_enabled
         // Launched with a file argument (context menu / Open With): load it
-        // and ask for confirmation. Self-tests pass only flags, so their
-        // startup_file is empty and this is skipped for them.
+        // and show only the confirmation popup. Self-tests pass only flags,
+        // so their startup_file is empty and this is skipped for them.
         if (controller.startup_file !== "")
-            handleExternalFile(controller.startup_file)
+            handleExternalFile(controller.startup_file, true)
         handleSelftest()
     }
 
@@ -202,14 +239,38 @@ ApplicationWindow {
             Qt.exit(orangeOk && greenOk && copiedOk && openedOk ? 0 : 1)
         } else if (args.indexOf("--selftest-external") >= 0) {
             // Simulate an external launch with a file (context-menu flow):
-            // the file is loaded and the confirmation dialog opens.
-            root.handleExternalFile("/tmp/sharedrop-selftest-file.txt")
+            // the main window starts hidden and ONLY the confirmation popup
+            // appears. root.visible is cleared first to simulate the
+            // startWithFile initial state (this test passes only flags, so
+            // startWithFile is false here).
+            root.visible = false
+            root.handleExternalFile("/tmp/sharedrop-selftest-file.txt", true)
             var ok = controller.source_path === "/tmp/sharedrop-selftest-file.txt"
                 && controller.remote_name === "sharedrop-selftest-file.txt"
-                && confirmDialog.visible
+                && confirmWindow.visible
+                && !root.visible
             console.log("SELFTEST-EXTERNAL ok: " + ok + " name: " + controller.remote_name
-                + " dialog: " + confirmDialog.visible)
+                + " popup: " + confirmWindow.visible + " mainWindow: " + root.visible)
             Qt.exit(ok ? 0 : 1)
+        } else if (args.indexOf("--selftest-external-quit") >= 0) {
+            // Fresh-launch cancel must quit the app: the popup is shown,
+            // then the timer fires cancelExternalUpload() once the event
+            // loop runs and Qt.quit() exits with code 0. The caller asserts
+            // exit 0 (a missing quit would hit the timeout, 124).
+            root.visible = false
+            root.handleExternalFile("/tmp/sharedrop-selftest-file.txt", true)
+            console.log("SELFTEST-EXTERNAL-QUIT popup: " + confirmWindow.visible
+                + " mainWindow: " + root.visible)
+            externalQuitTimer.start()
+        } else if (args.indexOf("--selftest-external-noquit") >= 0) {
+            // Forwarded-file cancel must NOT quit a running app: the popup
+            // is shown for a forwarded file, the timer fires
+            // cancelExternalUpload(), and the app keeps running. The caller
+            // asserts the process is still alive, then kills it.
+            root.visible = false
+            root.handleExternalFile("/tmp/sharedrop-selftest-file.txt", false)
+            console.log("SELFTEST-EXTERNAL-NOQUIT popup: " + confirmWindow.visible)
+            externalQuitTimer.start()
         }
     }
 
@@ -235,20 +296,65 @@ ApplicationWindow {
         }
     }
 
-    Dialog {
-        id: confirmDialog
-        title: qsTr("Confirm upload and public link")
-        modal: true
-        standardButtons: Dialog.Yes | Dialog.No
-        anchors.centerIn: parent
-        width: 560
-        Label {
+    // Standalone confirmation popup for external launches (context menu /
+    // Open With). A separate top-level window so it can appear while the
+    // main window stays hidden; follows the Plasma theme like the main window.
+    Window {
+        id: confirmWindow
+        title: qsTr("ShareDrop — confirm upload")
+        width: 480
+        height: confirmColumn.implicitHeight + 40
+        minimumWidth: 480
+        maximumWidth: 480
+        visible: false
+        flags: Qt.Dialog
+        modality: Qt.ApplicationModal
+        transientParent: root.visible ? root : null
+        x: (Screen.width - width) / 2
+        y: (Screen.height - height) / 2
+        color: root.palette.window
+        onClosing: (close) => {
+            close.accepted = false
+            root.cancelExternalUpload()
+        }
+
+        ColumnLayout {
+            id: confirmColumn
             anchors.left: parent.left
             anchors.right: parent.right
-            wrapMode: Text.WordWrap
-            text: qsTr("Upload the selected file to %1?\n\nRemote destination: %2\nLink expiry: %3\n\nThe upload runs first; the public link is created only after a successful upload.").arg(root.providerDisplayName()).arg(root.destinationPreview()).arg(root.expiryDisplay(controller.expires))
+            anchors.top: parent.top
+            anchors.margins: 20
+            spacing: 16
+
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: qsTr("Upload the selected file to %1?\n\nRemote destination: %2\nLink expiry: %3\n\nThe upload runs first; the public link is created only after a successful upload.").arg(root.providerDisplayName()).arg(root.destinationPreview()).arg(root.expiryDisplay(controller.expires))
+            }
+
+            RowLayout {
+                Layout.alignment: Qt.AlignRight
+                spacing: 8
+
+                Button {
+                    text: qsTr("Cancel")
+                    onClicked: root.cancelExternalUpload()
+                }
+                Button {
+                    text: qsTr("Upload")
+                    highlighted: true
+                    onClicked: root.confirmExternalUpload()
+                }
+            }
         }
-        onAccepted: controller.startUpload()
+    }
+
+    // Fires the cancel path once the event loop is running (Qt.quit before
+    // exec() would be a no-op). Used by the external self-tests below.
+    Timer {
+        id: externalQuitTimer
+        interval: 500
+        onTriggered: root.cancelExternalUpload()
     }
 
     // ---- Tray icon: quick access, upload-state color, notifications ----
@@ -329,7 +435,8 @@ ApplicationWindow {
     }
 
     // Poll for file paths forwarded by later instances (context-menu launch
-    // while the app is already running, possibly hidden in the tray).
+    // while the app is already running, possibly hidden in the tray). These
+    // are not fresh launches: cancelling must not quit the running app.
     Timer {
         interval: 400
         repeat: true
@@ -337,7 +444,7 @@ ApplicationWindow {
         onTriggered: {
             var path = controller.takePendingFile()
             if (path !== "")
-                root.handleExternalFile(path)
+                root.handleExternalFile(path, false)
         }
     }
 

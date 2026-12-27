@@ -119,8 +119,9 @@ inline QString sharedrop_take_pending_file()
 // exit). Per-user socket/lock names keep different users independent.
 //
 // A launch with a file argument (context menu / Open With) also forwards the
-// file path in the message, so the running instance can load it and ask for
-// confirmation; the path is handed to QML via sharedrop_take_pending_file().
+// file path in the message, so the running instance can load it and show
+// only the confirmation popup (the main window stays hidden); the path is
+// handed to QML via sharedrop_take_pending_file().
 inline bool sharedrop_ensure_single_instance()
 {
 #ifdef Q_OS_UNIX
@@ -169,6 +170,7 @@ inline bool sharedrop_ensure_single_instance()
         server = new QLocalServer();
         server->listen(socketName);
         QObject::connect(server, &QLocalServer::newConnection, []() {
+            bool fileForwarded = false;
             while (server->hasPendingConnections()) {
                 QLocalSocket* socket = server->nextPendingConnection();
                 if (socket->waitForReadyRead(300)) {
@@ -178,9 +180,17 @@ inline bool sharedrop_ensure_single_instance()
                         QMutexLocker locker(&sharedrop_pending_file_mutex());
                         sharedrop_pending_file_storage() =
                             QString::fromUtf8(lines.at(1));
+                        fileForwarded = true;
                     }
                 }
                 socket->deleteLater();
+            }
+            if (fileForwarded) {
+                // Context-menu launch: QML shows only the confirmation popup
+                // for the forwarded file (polling takePendingFile); the main
+                // window must stay hidden, so do not raise any window here.
+                qInfo() << "ShareDrop: file forward from another instance";
+                return;
             }
             qInfo() << "ShareDrop: show request from another instance";
             for (QWindow* window : QGuiApplication::allWindows()) {
