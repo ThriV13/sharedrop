@@ -50,7 +50,7 @@ jobs:
       - name: Build Arch package (as non-root; makepkg refuses root)
         run: |
           useradd -m builder
-          chown -R builder:builder /__w
+          chown -R builder:builder /__w/*/*/packaging/rust
           su builder -c "cd /__w/*/*/packaging/rust && sed -i 's/^pkgver=.*/pkgver=${VERSION#v}/' PKGBUILD && makepkg -sf --noconfirm --nodeps"
       - uses: actions/upload-artifact@v4
         with:

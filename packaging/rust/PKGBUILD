@@ -16,7 +16,7 @@ makedepends=('cargo' 'cmake' 'ninja')
 source=("sharedrop-$pkgver.tar.gz")
 sha256sums=('SKIP')
 
-options=('!lto')
+options=('!lto' '!debug')
 
 build() {
   cd "$srcdir/$pkgname-$pkgver/rust"
