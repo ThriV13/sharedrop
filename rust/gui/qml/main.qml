@@ -159,6 +159,21 @@ ApplicationWindow {
             var disabledOk = !controller.autostart_enabled
             console.log("SELFTEST-AUTOSTART enabled: " + enabledOk + " disabled: " + disabledOk + " status: " + controller.status_text)
             Qt.exit(enabledOk && disabledOk ? 0 : 1)
+        } else if (args.indexOf("--selftest-trayclick") >= 0) {
+            // Simulate the post-upload tray click state machine (offscreen
+            // there is no real tray, so the handler is invoked directly).
+            // Setting result_url arms the pending copy via the watched property.
+            controller.result_url = "https://example.invalid/selftest-link"
+            root.visible = false
+            root.trayActivated(Labs.SystemTrayIcon.Trigger)
+            var copiedOk = !root.linkPendingCopy
+                && controller.status_text === "Link copied to clipboard."
+                && !root.visible
+            root.trayActivated(Labs.SystemTrayIcon.Trigger)
+            var openedOk = root.visible && !root.linkPendingCopy
+            console.log("SELFTEST-TRAYCLICK copied: " + copiedOk + " opened: " + openedOk
+                + " status: " + controller.status_text)
+            Qt.exit(copiedOk && openedOk ? 0 : 1)
         }
     }
 
@@ -201,10 +216,30 @@ ApplicationWindow {
     }
 
     // ---- Tray icon: quick access, upload-state color, notifications ----
+    // After a successful upload the FIRST tray click copies the link to the
+    // clipboard (like the notification click); later clicks open the window.
+    property bool linkPendingCopy: false
+
+    function trayActivated(reason) {
+        if (reason === Labs.SystemTrayIcon.Context)
+            return // right-click: menu only
+        if (linkPendingCopy && controller.result_url !== "") {
+            controller.copyToClipboard(controller.result_url)
+            linkPendingCopy = false
+        } else {
+            root.showWindow()
+        }
+    }
+
     Labs.SystemTrayIcon {
         id: trayIcon
         visible: true
-        tooltip: controller.running ? qsTr("ShareDrop — uploading…") : qsTr("ShareDrop")
+        tooltip: {
+            if (controller.running) return qsTr("ShareDrop — uploading…")
+            if (linkPendingCopy && controller.result_url !== "")
+                return qsTr("ShareDrop — click to copy the link")
+            return qsTr("ShareDrop")
+        }
         // Orange icon while an upload is ongoing, normal icon otherwise.
         icon.source: controller.running ? "qrc:/icons/sharedrop-active.svg" : "qrc:/icons/sharedrop.svg"
         menu: Labs.Menu {
@@ -218,16 +253,15 @@ ApplicationWindow {
                 onTriggered: Qt.quit()
             }
         }
-        // Left-click opens the window; right-click (Context) only opens the menu.
-        onActivated: (reason) => {
-            if (reason !== Labs.SystemTrayIcon.Context)
-                root.showWindow()
-        }
+        onActivated: (reason) => { root.trayActivated(reason) }
         // Clicking a notification copies the share link to the clipboard
-        // instead of opening the app.
+        // instead of opening the app, and consumes the pending copy so the
+        // next tray click opens the window.
         onMessageClicked: {
-            if (controller.result_url !== "")
+            if (controller.result_url !== "") {
                 controller.copyToClipboard(controller.result_url)
+                root.linkPendingCopy = false
+            }
         }
     }
 
@@ -236,9 +270,12 @@ ApplicationWindow {
     // the snake_case property names.
     property string watchedResultUrl: controller.result_url
     onWatchedResultUrlChanged: {
+        // A fresh link arms the one-click copy on the tray icon; a cleared
+        // link (new upload started) disarms it.
+        root.linkPendingCopy = watchedResultUrl !== ""
         if (watchedResultUrl !== "" && trayIcon.available && trayIcon.supportsMessages) {
             trayIcon.showMessage(qsTr("Upload complete"),
-                qsTr("Click this notification to copy the link:\n%1").arg(watchedResultUrl))
+                qsTr("Click this notification or the tray icon to copy the link:\n%1").arg(watchedResultUrl))
         }
     }
     property string watchedStatus: controller.status_text
@@ -491,7 +528,9 @@ ApplicationWindow {
 
                         Button {
                             Layout.fillWidth: true
+                            Layout.preferredHeight: 60
                             text: qsTr("Upload & Share...")
+                            font.bold: true
                             enabled: !controller.running && controller.source_path !== ""
                             hoverEnabled: true
                             ToolTip.text: qsTr("Review the details, confirm, then upload the file and create the public link.")

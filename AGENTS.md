@@ -33,7 +33,7 @@ Preserve these behaviors unless the user explicitly requests a change:
 - Provide Copy link and Open link actions after success.
 - Preserve compatibility with the legacy `~/.config/filen-drop/config.json` through automatic fallback (new default: `~/.config/sharedrop/config.json`; `FILEN_DROP_CONFIG` and `SHAREDROP_CONFIG` remain honored), including the legacy Filen `folder` video destination and the existing Filen CLI flow.
 - Keep provider settings independent and grouped per provider in Settings, so future providers can be added as new groups. The selected provider may be shared persistent state; provider-specific CLI paths and folders may not overwrite one another.
-- Tray icon (Qt.labs.platform `SystemTrayIcon`): normal blue icon when idle, orange (`packaging/sharedrop-active.svg`) while an upload runs; left-click opens the window, right-click menu has Open/Quit; closing the window hides to the tray when a tray is available (otherwise closing quits). Upload completion shows a notification whose click copies the share link to the clipboard (via the `copyToClipboard` invokable -> C++ helper), never opens the app. Autostart checkbox writes `~/.config/autostart/sharedrop.desktop` (core `autostart` module, `SHAREDROP_AUTOSTART_DIR` env override for tests) launching with `--background` (window hidden unless no tray is available).
+- Tray icon (Qt.labs.platform `SystemTrayIcon`): normal blue icon when idle, orange (`packaging/sharedrop-active.svg`) while an upload runs; closing the window hides to the tray when a tray is available (otherwise closing quits). Upload completion shows a notification whose click copies the share link to the clipboard (via the `copyToClipboard` invokable -> C++ helper), never opens the app. After a successful upload the FIRST tray click also copies the link (`linkPendingCopy` state, armed by the watched result_url, consumed by any copy, disarmed by a new upload); later tray clicks open the window. Right-click (Context) only opens the menu (Open/Quit). Autostart checkbox writes `~/.config/autostart/sharedrop.desktop` (core `autostart` module, `SHAREDROP_AUTOSTART_DIR` env override for tests) launching with `--background` (window hidden unless no tray is available).
 
 ## Repository map
 
@@ -78,7 +78,9 @@ QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_FORCE_STDERR_LOGGING=1 \
 # also: --selftest-worker (needs /tmp/sharedrop-selftest-file.txt to exist),
 #       --selftest-settings, --selftest-load,
 #       --selftest-autostart (also set SHAREDROP_AUTOSTART_DIR to a temp dir
-#       so the real ~/.config/autostart is never touched)
+#       so the real ~/.config/autostart is never touched),
+#       --selftest-trayclick (simulates the post-upload tray click state
+#       machine: first click copies, second opens the window)
 # plain boot check: run without arguments under `timeout 25`; exit 124 + empty
 # log means the QML loaded cleanly.
 ```

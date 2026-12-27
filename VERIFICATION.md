@@ -161,3 +161,9 @@ Evidence (maintainer machine, 2026-12-27):
 - `cargo test -p sharedrop-core`: 35/35 (15 core + 7 proton + 8 config + 5 new autostart). Python suite: 35/35.
 - Tray icon SVGs render correctly (blue idle / orange active verified visually at 128px).
 - NOT yet verified on a real display: tray icon presence/behavior on Plasma, orange state during a real upload, notification appearance and click-to-copy, hide-on-close, autostart at login — maintainer verifies via the Arch package.
+
+## Tray click-to-copy + larger upload button recorded 2026-12-27
+
+Upload & Share button enlarged (preferredHeight 60, bold). After a successful upload the FIRST tray icon click copies the link to the clipboard (new `linkPendingCopy` state, armed when result_url becomes non-empty, consumed by any copy action — notification or tray click — and disarmed when a new upload clears the link); subsequent tray clicks open the window. Tray tooltip reflects the state ("click to copy the link"). Close-to-tray on window close was already in place from the previous change (hides when a tray is available, quits otherwise).
+
+Evidence: debug build OK; offscreen boot exit 124 with no QML errors; all 6 GUI self-tests exit 0, including new `--selftest-trayclick` ("copied: true opened: true" — first click copies and keeps the window hidden, second click opens it). Core 35/35 and Python 35/35 unchanged (no core/Python changes in this round; suites re-run for the GUI change earlier). Real-display behavior (tooltip, click flow on Plasma) remains maintainer-verified via the Arch package.
