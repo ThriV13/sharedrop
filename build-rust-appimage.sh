@@ -123,7 +123,8 @@ mkdir -p "$ROOT/dist"
 OUTPUT="$ROOT/dist/ShareDrop-rust-$ARCH.AppImage"
 NEW_OUTPUT="$ROOT/dist/.ShareDrop-rust-$ARCH.new.AppImage"
 rm -f "$NEW_OUTPUT"
-ARCH="$ARCH" env -u LD_LIBRARY_PATH "$APPIMAGETOOL" "$APP_DIR" "$NEW_OUTPUT"
+# --appimage-extract-and-run works without FUSE (CI containers have none).
+ARCH="$ARCH" env -u LD_LIBRARY_PATH "$APPIMAGETOOL" --appimage-extract-and-run "$APP_DIR" "$NEW_OUTPUT"
 
 VERIFY="$BUILD/verify"
 rm -rf "$VERIFY"

@@ -4,9 +4,17 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to build (e.g. 1.0.0) — used with manual runs; tag pushes use the tag name'
+        required: true
+        type: string
 
 permissions:
   contents: write
+
+env:
+  VERSION: ${{ github.event.inputs.version || github.ref_name }}
 
 jobs:
   appimage:
@@ -15,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install toolchain
-        run: pacman -Syu --noconfirm --needed cargo cmake ninja qt6-base qt6-declarative base-devel curl rsvg-convert which
+        run: pacman -Syu --noconfirm --needed cargo cmake ninja qt6-base qt6-declarative base-devel curl librsvg which
       - name: Build Qt-bundled AppImage
         run: bash build-rust-appimage.sh
       - uses: actions/upload-artifact@v4
@@ -28,15 +36,13 @@ jobs:
     container: archlinux:base-devel
     steps:
       - uses: actions/checkout@v4
-      - name: Install tools
-        run: pacman -Syu --noconfirm --needed base-devel devtools curl
-      - name: Build Arch package
+      - name: Install tools and build dependencies
+        run: pacman -Syu --noconfirm --needed base-devel curl cargo cmake ninja qt6-base qt6-declarative
+      - name: Build Arch package (as non-root; makepkg refuses root)
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          cd packaging/rust
-          sed -i "s/^pkgver=.*/pkgver=$VERSION/" PKGBUILD
-          updpkgsums
-          makepkg -sf --noconfirm
+          useradd -m builder
+          chown -R builder:builder /__w
+          su builder -c "cd /__w/*/*/packaging/rust && sed -i 's/^pkgver=.*/pkgver=${VERSION#v}/' PKGBUILD && makepkg -sf --noconfirm --nodeps"
       - uses: actions/upload-artifact@v4
         with:
           name: arch
@@ -47,15 +53,23 @@ jobs:
     container: debian:trixie
     steps:
       - uses: actions/checkout@v4
-      - name: Install toolchain
+      - name: Install toolchain (rustup stable; distro rustc is too old for some deps)
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends cargo cmake g++ pkg-config ca-certificates \
-            qt6-base-dev qt6-declarative-dev qt6-tools-dev dpkg-dev
+          apt-get install -y --no-install-recommends curl ca-certificates cmake g++ pkg-config dpkg-dev \
+            qt6-base-dev qt6-declarative-dev qt6-tools-dev
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
       - name: Build release binary
-        run: cargo build --release --manifest-path rust/Cargo.toml -p sharedrop-gui
+        run: |
+          source "$HOME/.cargo/env"
+          cargo build --release --manifest-path rust/Cargo.toml -p sharedrop-gui
       - name: Build deb
-        run: packaging/rust/build-deb.sh "${GITHUB_REF_NAME#v}" rust/target/release/sharedrop-gui dist
+        run: packaging/rust/build-deb.sh "${VERSION#v}" rust/target/release/sharedrop-gui dist
+      - name: Smoke-test install (validates the dependency list)
+        run: |
+          apt-get update
+          apt-get install -y ./dist/*.deb
+          dpkg -L sharedrop | head -5
       - uses: actions/upload-artifact@v4
         with:
           name: deb
@@ -71,7 +85,7 @@ jobs:
       - name: Build release binary
         run: cargo build --release --manifest-path rust/Cargo.toml -p sharedrop-gui
       - name: Build rpm
-        run: packaging/rust/build-rpm.sh "${GITHUB_REF_NAME#v}" rust/target/release/sharedrop-gui dist
+        run: packaging/rust/build-rpm.sh "${VERSION#v}" rust/target/release/sharedrop-gui dist
       - uses: actions/upload-artifact@v4
         with:
           name: rpm
@@ -81,16 +95,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install flatpak tooling and KDE runtime
+      - name: Install flatpak tooling and KDE runtime (user mode)
         run: |
           sudo apt-get update
           sudo apt-get install -y flatpak flatpak-builder
-          flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-          flatpak install -y flathub org.kde.Platform//6.8 org.kde.Sdk//6.8 \
+          flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y flathub org.kde.Platform//6.8 org.kde.Sdk//6.8 \
             org.freedesktop.Sdk.Extension.rust-stable//24.08
       - name: Build flatpak bundle
         run: |
-          flatpak-builder --force-clean --repo=repo build-dir packaging/rust/sharedrop.flatpak.yml
+          flatpak-builder --user --force-clean --repo=repo build-dir packaging/rust/sharedrop.flatpak.yml
           mkdir -p dist
           flatpak build-bundle repo dist/sharedrop.flatpak org.sharedrop.ShareDrop
       - uses: actions/upload-artifact@v4
@@ -110,6 +124,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1 \
-            || gh release create "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --generate-notes
-          gh release upload "${GITHUB_REF_NAME}" assets/* --clobber
+          TAG="v${VERSION#v}"
+          gh release view "$TAG" >/dev/null 2>&1 \
+            || gh release create "$TAG" --title "$TAG" --generate-notes
+          gh release upload "$TAG" assets/* --clobber

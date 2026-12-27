@@ -5,7 +5,7 @@
 set -euo pipefail
 
 VERSION="${1:?usage: build-rpm.sh <version> <binary> <output-dir>}"
-BIN="${2:?usage: build-rpm.sh <version> <binary> <output-dir>}"
+BIN="$(realpath "${2:?usage: build-rpm.sh <version> <binary> <output-dir>}")"
 OUT="${3:?usage: build-rpm.sh <version> <binary> <output-dir>}"
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 

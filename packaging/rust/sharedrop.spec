@@ -35,5 +35,5 @@ install -m 644 %{_sourcedir}/LICENSE %{buildroot}/usr/share/licenses/sharedrop/L
 /usr/share/licenses/sharedrop/LICENSE
 
 %changelog
-* Tue Dec 27 2026 ShareDrop contributors - %{ver}-1
+* Sun Dec 27 2026 ShareDrop contributors - %{ver}-1
 - Rust GUI release

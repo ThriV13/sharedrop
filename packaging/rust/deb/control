@@ -4,7 +4,7 @@ Section: net
 Priority: optional
 Architecture: amd64
 Maintainer: ShareDrop contributors
-Depends: libqt6core6, libqt6gui6, libqt6qml6, libqt6quick6, qml6-module-qtqml, qml6-module-qtqml-workerscript, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-dialogs, qml6-module-qtquick-window, qml6-module-qtquick-templates
+Depends: libqt6core6t64, libqt6gui6, libqt6qml6, libqt6quick6, qml6-module-qtqml, qml6-module-qtqml-workerscript, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-dialogs, qml6-module-qtquick-window, qml6-module-qtquick-templates
 Description: Upload one file to Filen.io or Proton Drive and create a public link
  ShareDrop is a small KDE Plasma friendly desktop application. Pick or drop
  one local file, review the detected type, provider, destination and sharing
