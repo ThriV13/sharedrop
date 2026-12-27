@@ -5,8 +5,8 @@
 #     -o packaging/rust/sharedrop-$pkgver.tar.gz HEAD
 # then run makepkg -sf in packaging/rust/. CI does exactly this on each tag.
 pkgname=sharedrop
-pkgver=1.0.0
-pkgrel=9
+pkgver=1.1.0
+pkgrel=1
 pkgdesc="Upload one file to Filen.io or Proton Drive and create a public link"
 arch=('x86_64' 'aarch64')
 url="https://github.com/ThriV13/sharedrop"

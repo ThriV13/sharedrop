@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to build (e.g. 1.0.0) — used with manual runs; tag pushes use the tag name'
+        description: 'Version to build (e.g. 1.1.0) — used with manual runs; tag pushes use the tag name'
         required: true
         type: string
 
