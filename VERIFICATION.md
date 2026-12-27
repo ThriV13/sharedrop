@@ -131,3 +131,5 @@ Do not tag or publish a release until the clean-checkout checks, relevant manual
 Exception recorded 2026-12-26: the maintainer explicitly authorized the `v0.4.0` **pre-release** while the unrun items above remain open; the release notes list them, and the pre-release label marks the draft status.
 
 Exception recorded 2026-12-27: the maintainer performed the real upload test through the Rust GUI and confirmed it works ("works great"), then explicitly authorized the `v1.0.0` **full release** of the Rust app with the AppImage, Arch, deb, rpm, and flatpak formats. Remaining unrun items (real Proton Drive operations, Filen failure paths, large-font layout, CI-built packages) are listed in the release notes.
+
+Housekeeping recorded 2026-12-27: at the maintainer's request, the `v0.4.0` pre-release was deleted from GitHub releases (the `v0.4.0` git tag still exists locally and on the remote), and the personal name was removed from the README license line (now "Copyright (C) 2026 ShareDrop contributors"). The v1.0.0 release shipped AppImage, Arch, and rpm assets only; flatpak and deb were dropped by maintainer decision before publishing.
