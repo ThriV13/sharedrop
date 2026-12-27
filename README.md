@@ -159,7 +159,7 @@ bash build-appimage.sh
 
 The Python script creates a clean `.build/venv`, installs dependencies, runs compilation and all tests, builds a one-file PyInstaller application, assembles an AppDir, and runs `appimagetool`, replacing `dist/ShareDrop-<architecture>.AppImage` only after archive checks pass.
 
-Prebuilt packages for Arch, Debian, Fedora, and Flatpak are produced by the CI workflow on each tag — see [docs/PACKAGING.md](docs/PACKAGING.md).
+Prebuilt packages for Arch and Fedora (rpm) are produced by the CI workflow on each tag, alongside the AppImage — see [docs/PACKAGING.md](docs/PACKAGING.md).
 
 ## Tests and verification status
 

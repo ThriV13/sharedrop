@@ -6,11 +6,11 @@ ShareDrop's primary app is the Rust GUI (`rust/gui`, binary `sharedrop-gui`, ins
 
 | Format | File | Built by | Target machines |
 | --- | --- | --- | --- |
-| AppImage (bundled Qt) | `ShareDrop-rust-x86_64.AppImage` | `build-rust-appimage.sh` locally; CI job `appimage` | Any x86_64 Linux desktop, no Qt required |
+| AppImage (bundled Qt) | `ShareDrop-rust-x86_64.AppImage` | `build-rust-appimage.sh` locally; CI job `appimage` | x86_64 Linux with glibc 2.44+ (see floor note below) |
 | Arch package | `sharedrop-*.pkg.tar.zst` | `packaging/rust/PKGBUILD` via `makepkg`; CI job `arch` | Arch / CachyOS / Manjaro |
-| Debian package | `sharedrop_*.deb` | `packaging/rust/build-deb.sh`; CI job `deb` (debian:trixie) | Debian 13 (trixie) and derivatives with Qt 6.8+ |
-| Fedora package | `sharedrop-*.rpm` | `packaging/rust/sharedrop.spec` via `rpmbuild`; CI job `rpm` (fedora) | Fedora with Qt 6.8+ |
-| Flatpak | `sharedrop.flatpak` | `packaging/rust/sharedrop.flatpak.yml` via `flatpak-builder`; CI job `flatpak` | Any Linux with Flatpak |
+| Fedora package | `sharedrop-*.rpm` | `packaging/rust/sharedrop.spec` via `rpmbuild`; CI job `rpm` (fedora container) | Fedora with Qt 6 |
+
+Flatpak and Debian packages are **not produced** (maintainer decision 2026-12-27); their packaging files remain in `packaging/rust/` (`sharedrop.flatpak.yml`, `deb/control`, `build-deb.sh`) for possible future use but are not built by CI.
 
 The installed binary is always named `sharedrop` (matching the desktop entry, `StartupWMClass`, and the application name set in `main.rs`); the cargo target stays `sharedrop-gui`.
 
@@ -30,10 +30,11 @@ Plasma theme integration is inside the app, not the package: `rust/gui/src/main.
 
 ```bash
 cd packaging/rust
-makepkg -sf       # builds from the GitHub tag tarball; run updpkgsums first
+git archive --format=tar.gz --prefix="sharedrop-1.0.0/" -o sharedrop-1.0.0.tar.gz HEAD
+makepkg -sf
 ```
 
-`PKGBUILD` builds from the release tarball with cargo in `makedepends` and Qt 6 in `depends`. In CI the job runs in an `archlinux:base-devel` container: install `cargo cmake qt6-base qt6-declarative base-devel devtools`, fetch the tag tarball, run `updpkgsums`, then `makepkg -sf`.
+`PKGBUILD` builds from a local source tarball created with `git archive` (the repository is private, so anonymous tag-tarball URLs return 404). In CI the job runs in an `archlinux:base-devel` container: install the toolchain, create the tarball from the checkout, then run `makepkg` as a non-root user (makepkg refuses root) with `--nodeps` after preinstalling the build dependencies.
 
 ## Debian package
 
@@ -62,7 +63,7 @@ The manifest uses the `org.kde.Platform`/`org.kde.Sdk` runtime (Qt 6 included) p
 
 ## CI release workflow
 
-`.github/workflows/release.yml` runs on every pushed tag `v*`: each job builds one format on its native distro (Arch container for AppImage and the Arch package, `debian:trixie` for deb, `fedora` for rpm, ubuntu runner with flatpak-builder for flatpak), uploads the artifact, and a final job attaches all assets to the GitHub release with `gh release upload`. CI status for each job is recorded in `VERIFICATION.md` — an authored workflow is not a passing workflow.
+`.github/workflows/release.yml` runs on every pushed tag `v*` (or manually via `workflow_dispatch` with a `version` input, which builds from `main`): the `appimage` and `arch` jobs run in `archlinux:base-devel` containers, the `rpm` job in a `fedora` container, and the `publish` job attaches all artifacts to the GitHub release `v$VERSION` with `gh release upload`. Flatpak and deb jobs were removed per maintainer decision. CI status for each job is recorded in `VERIFICATION.md` — an authored workflow is not a passing workflow.
 
 ## Release checklist
 
