@@ -34,7 +34,7 @@ git archive --format=tar.gz --prefix="sharedrop-1.0.0/" -o sharedrop-1.0.0.tar.g
 makepkg -sf
 ```
 
-`PKGBUILD` builds from a local source tarball created with `git archive` (the repository is private, so anonymous tag-tarball URLs return 404). In CI the job runs in an `archlinux:base-devel` container: install the toolchain, create the tarball from the checkout, then run `makepkg` as a non-root user (makepkg refuses root) with `--nodeps` after preinstalling the build dependencies.
+`PKGBUILD` builds from a local source tarball created with `git archive` (kept because it works for private repositories too, where anonymous tag-tarball URLs return 404). In CI the job runs in an `archlinux:base-devel` container: install the toolchain, create the tarball from the checkout, then run `makepkg` as a non-root user (makepkg refuses root) with `--nodeps` after preinstalling the build dependencies.
 
 ## Debian package
 

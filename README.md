@@ -2,11 +2,17 @@
 
 ShareDrop is a small Qt 6 desktop app for uploading one local file and creating a public link. It supports **Filen.io** and **Proton Drive**, with **Share**, **Settings**, and **Activity** tabs; the provider selector sits on the Share tab.
 
+## Disclaimer: made almost entirely by AI
+
+This app was made basically entirely by AI — designed, written, and debugged through conversations with an AI coding agent, at the maintainer's direction. It was built to fulfill one personal need: fast and easy uploading of files to share with friends. It is nothing more than a GUI for existing, fantastic tools that were already present — the Filen.io and Proton Drive command-line clients do all the real work; ShareDrop only wraps them in a convenient desktop interface.
+
+Everything made like this — entirely by AI — should remain free and open source. ShareDrop is licensed under the GNU GPL v3 and is intended to stay free and open source.
+
 The primary implementation is the **Rust app** (`rust/`, cxx-qt + QML/QtQuick); the **Python app** (`src/`, PySide6) remains as the reference implementation and legacy 0.4.0 line. Both share the same behavior, configuration format, and provider contracts.
 
 The configuration location moved to `~/.config/sharedrop/config.json`, with automatic fallback to the legacy `~/.config/filen-drop/config.json`. This is an unofficial third-party frontend; it does not bundle either CLI and does not use Proton branding.
 
-> **Status:** the Rust app passes its automated suites (30 core tests, 35 Python tests, headless GUI self-tests) and a Qt-bundled AppImage builds and boots cleanly — but a real upload through the Rust GUI and the full manual matrix remain unverified until the maintainer confirms them. See [VERIFICATION.md](VERIFICATION.md) before relying on it.
+> **Status:** v1.1.0 is released (AppImage, Arch package, Fedora rpm). The Rust app passes its automated suites (35 Rust tests, 35 Python tests, 9 headless GUI self-tests), the AppImage builds and boots cleanly, and real uploads through the Rust GUI are maintainer-confirmed. See [VERIFICATION.md](VERIFICATION.md) for the full evidence record.
 
 ## Project documentation
 
@@ -199,4 +205,4 @@ Public links can expose the uploaded file to anyone who has the link. Review the
 
 ## License and repository status
 
-ShareDrop is licensed under the GNU General Public License v3.0; see [LICENSE](LICENSE). Copyright (C) 2026 ShareDrop contributors. The repository remains private during development; follow [GITHUB_SETUP.md](GITHUB_SETUP.md) for the branch-and-pull-request agent workflow.
+ShareDrop is licensed under the GNU General Public License v3.0; see [LICENSE](LICENSE). Copyright (C) 2026 ShareDrop contributors. Development follows the branch-and-pull-request agent workflow described in [GITHUB_SETUP.md](GITHUB_SETUP.md).

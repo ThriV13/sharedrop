@@ -21,6 +21,7 @@ Project-local instructions for coding agents working on ShareDrop. This is ordin
 
 Preserve these behaviors unless the user explicitly requests a change:
 
+- Never remove or weaken the **AI disclaimer** section in README.md (maintainer request 2026-12-27): the app was made basically entirely by AI to fulfill the maintainer's own sharing need, it is only a GUI for the existing Filen/Proton CLIs, and everything made this way should remain free and open source (GPL v3).
 - Use Qt 6 on KDE Plasma with standard controls and the desktop general font. Do not force a style, palette, stylesheet, font family, or font size. Theme integration goes through the Qt API (platform theme + system plugin/QML import paths in `rust/gui/src/main.rs`, mirroring the Python `_prefer_system_kde_theme`), never through forced styling.
 - Keep the simple **Share**, **Settings**, and **Activity** tabs.
 - Accept one local file at a time (drag-and-drop takes the first dropped URL). Review the file, category, provider, destination, and public-sharing consequences before any upload.

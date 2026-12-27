@@ -1,5 +1,7 @@
 # GitHub and agentic-workflow setup
 
+> **Status (2026-12-27):** the repository is now **public** (v1.1.0 released). The private-start instructions below describe the original setup and are kept for reference.
+
 This guide explains how to publish the prepared ShareDrop source, then clone it into an agentic development workflow. No repository has been created or pushed by the preparation environment.
 
 ## 1. Start private
