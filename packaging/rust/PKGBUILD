@@ -1,6 +1,9 @@
 # Maintainer: ShareDrop contributors
-# Builds the Rust ShareDrop GUI from the GitHub release tarball.
-# Before building a release: update pkgver, then run `updpkgsums` (devtools).
+# Builds the Rust ShareDrop GUI. The source tarball is created from the git
+# checkout (the repository is private, so anonymous URL downloads 404):
+#   git archive --format=tar.gz --prefix="sharedrop-$pkgver/" \
+#     -o packaging/rust/sharedrop-$pkgver.tar.gz HEAD
+# then run makepkg -sf in packaging/rust/. CI does exactly this on each tag.
 pkgname=sharedrop
 pkgver=1.0.0
 pkgrel=1
@@ -10,7 +13,7 @@ url="https://github.com/ThriV13/sharedrop"
 license=('GPL-3.0-only')
 depends=('qt6-base' 'qt6-declarative' 'qt6-wayland' 'qqc2-desktop-style')
 makedepends=('cargo' 'cmake' 'ninja')
-source=("$pkgname-$pkgver.tar.gz::https://github.com/ThriV13/sharedrop/archive/refs/tags/v$pkgver.tar.gz")
+source=("sharedrop-$pkgver.tar.gz")
 sha256sums=('SKIP')
 
 build() {

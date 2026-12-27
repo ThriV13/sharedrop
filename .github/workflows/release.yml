@@ -1,5 +1,9 @@
 name: Release packages
 
+# Formats built per maintainer decision (2026-12-27): AppImage, Arch package,
+# Fedora rpm. Flatpak and deb are intentionally not built (packaging files
+# remain in packaging/rust/ for possible future use).
+
 on:
   push:
     tags: ['v*']
@@ -38,6 +42,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install tools and build dependencies
         run: pacman -Syu --noconfirm --needed base-devel curl cargo cmake ninja qt6-base qt6-declarative
+      - name: Create the source tarball from the checkout (private repo: anonymous tarball URLs 404)
+        run: |
+          git archive --format=tar.gz --prefix="sharedrop-${VERSION#v}/" \
+            -o packaging/rust/sharedrop-${VERSION#v}.tar.gz HEAD
       - name: Build Arch package (as non-root; makepkg refuses root)
         run: |
           useradd -m builder
@@ -47,33 +55,6 @@ jobs:
         with:
           name: arch
           path: packaging/rust/*.pkg.tar.zst
-
-  deb:
-    runs-on: ubuntu-latest
-    container: debian:trixie
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install toolchain (rustup stable; distro rustc is too old for some deps)
-        run: |
-          apt-get update
-          apt-get install -y --no-install-recommends curl ca-certificates cmake g++ pkg-config dpkg-dev \
-            qt6-base-dev qt6-declarative-dev qt6-tools-dev
-          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
-      - name: Build release binary
-        run: |
-          source "$HOME/.cargo/env"
-          cargo build --release --manifest-path rust/Cargo.toml -p sharedrop-gui
-      - name: Build deb
-        run: packaging/rust/build-deb.sh "${VERSION#v}" rust/target/release/sharedrop-gui dist
-      - name: Smoke-test install (validates the dependency list)
-        run: |
-          apt-get update
-          apt-get install -y ./dist/*.deb
-          dpkg -L sharedrop | head -5
-      - uses: actions/upload-artifact@v4
-        with:
-          name: deb
-          path: dist/*.deb
 
   rpm:
     runs-on: ubuntu-latest
@@ -91,29 +72,8 @@ jobs:
           name: rpm
           path: dist/*.rpm
 
-  flatpak:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install flatpak tooling and KDE runtime (user mode)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y flatpak flatpak-builder
-          flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user -y flathub org.kde.Platform//6.8 org.kde.Sdk//6.8 \
-            org.freedesktop.Sdk.Extension.rust-stable//24.08
-      - name: Build flatpak bundle
-        run: |
-          flatpak-builder --user --force-clean --repo=repo build-dir packaging/rust/sharedrop.flatpak.yml
-          mkdir -p dist
-          flatpak build-bundle repo dist/sharedrop.flatpak org.sharedrop.ShareDrop
-      - uses: actions/upload-artifact@v4
-        with:
-          name: flatpak
-          path: dist/*.flatpak
-
   publish:
-    needs: [appimage, arch, deb, rpm, flatpak]
+    needs: [appimage, arch, rpm]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
