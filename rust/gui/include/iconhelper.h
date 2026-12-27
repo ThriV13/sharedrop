@@ -80,10 +80,16 @@ inline std::unique_ptr<QGuiApplication> sharedrop_create_application(const QVect
 inline bool sharedrop_ensure_single_instance()
 {
 #ifdef Q_OS_UNIX
-    const QString suffix = QString::number(static_cast<unsigned long>(getuid()));
+    QString suffix = QString::number(static_cast<unsigned long>(getuid()));
 #else
-    const QString suffix = QStringLiteral("default");
+    QString suffix = QStringLiteral("default");
 #endif
+    // Test isolation: SHAREDROP_INSTANCE_SUFFIX overrides the per-UID suffix
+    // so headless tests never collide with a running desktop instance
+    // (same pattern as SHAREDROP_CONFIG / SHAREDROP_AUTOSTART_DIR).
+    const QString suffixOverride = qEnvironmentVariable("SHAREDROP_INSTANCE_SUFFIX");
+    if (!suffixOverride.isEmpty())
+        suffix = suffixOverride;
     const QString runtimeDir =
         QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
     const QString socketName = QStringLiteral("sharedrop-") + suffix;

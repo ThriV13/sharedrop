@@ -162,18 +162,27 @@ ApplicationWindow {
         } else if (args.indexOf("--selftest-trayclick") >= 0) {
             // Simulate the post-upload tray click state machine (offscreen
             // there is no real tray, so the handler is invoked directly).
+            // Also asserts the tray icon color states: orange while running,
+            // green when a link is ready to copy, blue again after copying.
+            controller.running = true
+            var orangeOk = trayIcon.icon.source.toString().indexOf("sharedrop-active.svg") >= 0
+            controller.running = false
             // Setting result_url arms the pending copy via the watched property.
             controller.result_url = "https://example.invalid/selftest-link"
+            var greenOk = trayIcon.icon.source.toString().indexOf("sharedrop-success.svg") >= 0
             root.visible = false
             root.trayActivated(Labs.SystemTrayIcon.Trigger)
+            var iconNormal = trayIcon.icon.source.toString().indexOf("sharedrop-success.svg") < 0
+                && trayIcon.icon.source.toString().indexOf("sharedrop-active.svg") < 0
             var copiedOk = !root.linkPendingCopy
                 && controller.status_text === "Link copied to clipboard."
-                && !root.visible
+                && !root.visible && iconNormal
             root.trayActivated(Labs.SystemTrayIcon.Trigger)
             var openedOk = root.visible && !root.linkPendingCopy
-            console.log("SELFTEST-TRAYCLICK copied: " + copiedOk + " opened: " + openedOk
+            console.log("SELFTEST-TRAYCLICK orange: " + orangeOk + " green: " + greenOk
+                + " copied: " + copiedOk + " opened: " + openedOk
                 + " status: " + controller.status_text)
-            Qt.exit(copiedOk && openedOk ? 0 : 1)
+            Qt.exit(orangeOk && greenOk && copiedOk && openedOk ? 0 : 1)
         }
     }
 
@@ -240,8 +249,15 @@ ApplicationWindow {
                 return qsTr("ShareDrop — click to copy the link")
             return qsTr("ShareDrop")
         }
-        // Orange icon while an upload is ongoing, normal icon otherwise.
-        icon.source: controller.running ? "qrc:/icons/sharedrop-active.svg" : "qrc:/icons/sharedrop.svg"
+        // Tray icon color states: orange while an upload is ongoing, green
+        // when a finished link is ready to copy (first click copies it),
+        // normal blue otherwise (also after the link was copied).
+        icon.source: {
+            if (controller.running) return "qrc:/icons/sharedrop-active.svg"
+            if (linkPendingCopy && controller.result_url !== "")
+                return "qrc:/icons/sharedrop-success.svg"
+            return "qrc:/icons/sharedrop.svg"
+        }
         menu: Labs.Menu {
             Labs.MenuItem {
                 text: qsTr("Open ShareDrop")
