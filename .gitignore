@@ -16,6 +16,8 @@ dist/
 *.tar
 *.tar.gz
 *.spec
+# Exception: the hand-written RPM spec is source, not a PyInstaller artifact
+!packaging/rust/sharedrop.spec
 
 # Local application and CLI configuration
 config.json

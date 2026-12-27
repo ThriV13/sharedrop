@@ -1,15 +1,18 @@
-# ShareDrop 0.4.0
+# ShareDrop
 
-ShareDrop is a small PySide6 / Qt 6 desktop app for uploading one local file and creating a public link. It supports **Filen.io** and **Proton Drive**, with a provider selector above the **Share**, **Settings**, and **Activity** tabs.
+ShareDrop is a small Qt 6 desktop app for uploading one local file and creating a public link. It supports **Filen.io** and **Proton Drive**, with a provider selector above the **Share**, **Settings**, and **Activity** tabs.
+
+The primary implementation is the **Rust app** (`rust/`, cxx-qt + QML/QtQuick); the **Python app** (`src/`, PySide6) remains as the reference implementation and legacy 0.4.0 line. Both share the same behavior, configuration format, and provider contracts.
 
 The configuration location moved to `~/.config/sharedrop/config.json`, with automatic fallback to the legacy `~/.config/filen-drop/config.json`. This is an unofficial third-party frontend; it does not bundle either CLI and does not use Proton branding.
 
-> **Development draft:** compilation, the automated tests (including from a clean checkout), and the AppImage build have been run on the maintainer's machine, and a real Filen.io upload was tested on their desktop — but real Proton Drive operations and parts of the manual matrix remain unverified for this revision. See [VERIFICATION.md](VERIFICATION.md) before relying on it.
+> **Status:** the Rust app passes its automated suites (30 core tests, 35 Python tests, headless GUI self-tests) and a Qt-bundled AppImage builds and boots cleanly — but a real upload through the Rust GUI and the full manual matrix remain unverified until the maintainer confirms them. See [VERIFICATION.md](VERIFICATION.md) before relying on it.
 
 ## Project documentation
 
 - [Development and architecture](docs/DEVELOPMENT.md)
 - [Provider contracts](docs/PROVIDERS.md)
+- [Packaging and releases](docs/PACKAGING.md)
 - [Coding-agent instructions](AGENTS.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security and privacy](SECURITY.md)
@@ -118,50 +121,45 @@ The desktop entry advertises image, video, audio, text, and application MIME fam
 ## Requirements
 
 - Linux x86_64 or aarch64.
-- Python 3.10 or newer for running from source.
-- PySide6-Essentials `>=6.8,<7` for QtCore, QtGui, and QtWidgets.
+- Rust app: a Rust toolchain (cargo) and Qt 6 development packages to build; Qt 6 runtime to run from source. The AppImage bundles Qt and needs no Qt on the target machine (see the glibc note in [docs/PACKAGING.md](docs/PACKAGING.md)).
+- Python app (legacy): Python 3.10+ and PySide6-Essentials `>=6.8,<7`.
 - The Filen CLI and/or Proton Drive CLI, installed and authenticated separately.
 
-Install the source-run dependency with:
+## Run from source
+
+Rust app (primary):
 
 ```bash
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements.txt
+cd rust
+cargo build -p sharedrop-gui
+./target/debug/sharedrop-gui
 ```
 
-## Run from source
+Python app (reference):
 
 ```bash
 PYTHONPATH=src python3 run_sharedrop.py
 ```
 
-Or, inside the virtual environment:
-
-```bash
-PYTHONPATH=src python run_sharedrop.py
-```
-
 ## Build an AppImage
 
-On the Linux machine where the AppImage will be used, with network access:
+Rust app (primary, Qt bundled):
+
+```bash
+bash build-rust-appimage.sh
+```
+
+Runs the core tests, builds the release binary, copies the required Qt libraries/plugins/QML modules into the AppDir, and packs with `appimagetool` into `dist/ShareDrop-rust-<arch>.AppImage` (archive-verified, SHA-256 printed). Needs network access for `appimagetool`. The glibc symbol floor of the bundle is printed during the build — check it against your target machines (see [docs/PACKAGING.md](docs/PACKAGING.md)).
+
+Python app (legacy):
 
 ```bash
 bash build-appimage.sh
 ```
 
-Invoking the script through `bash` also works when a source copy has not preserved its executable bit.
+The Python script creates a clean `.build/venv`, installs dependencies, runs compilation and all tests, builds a one-file PyInstaller application, assembles an AppDir, and runs `appimagetool`, replacing `dist/ShareDrop-<architecture>.AppImage` only after archive checks pass.
 
-The script:
-
-1. Creates a clean `.build/venv` and installs runtime and build dependencies.
-2. Runs Python compilation and all core/offscreen Qt tests.
-3. Builds a one-file PyInstaller application.
-4. Assembles an AppDir and runs `appimagetool`.
-5. Extracts the new AppImage to verify its archive and launchers.
-6. Replaces `dist/ShareDrop-<architecture>.AppImage` only after those checks pass.
-
-Only the output for the machine's architecture is produced. The build needs network access to download Python packages and `appimagetool`.
+Prebuilt packages for Arch, Debian, Fedora, and Flatpak are produced by the CI workflow on each tag — see [docs/PACKAGING.md](docs/PACKAGING.md).
 
 ## Tests and verification status
 
@@ -172,7 +170,7 @@ python3 -m compileall -q src tests run_sharedrop.py
 QT_QPA_PLATFORM=offscreen PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```
 
-The test files define 22 core tests (15 Filen/general tests and 7 Proton tests) plus 10 offscreen Qt smoke tests. They cover command arrays, category routing, manual override, legacy configuration, provider switching, Proton expiration and JSON URL parsing, temporary-name staging, and failed-upload short-circuiting.
+The Python test files define 35 tests (core, Proton, config fallback, offscreen Qt). The Rust workspace defines 30 tests (core, config, Proton) plus four headless GUI self-tests (`--selftest-validation/worker/settings/load`). They cover command arrays, category routing, automatic detection with manual override, legacy configuration, provider switching, Proton expiration and JSON URL parsing, temporary-name staging, and failed-upload short-circuiting.
 
 Compilation, all 32 automated tests (including from a clean checkout), and the AppImage build were run on the maintainer's machine on 2026-12-26 (Python 3.14.10, PySide6 6.12.1), and the packaged AppImage was used on the maintainer's desktop for a real Filen.io upload and public link. Exact commands, results, and remaining gaps are recorded in [VERIFICATION.md](VERIFICATION.md). Real Proton Drive operations, Filen.io failure paths, and Plasma/large-font/drag-and-drop details remain unverified for this 0.4.0 draft.
 

@@ -3,25 +3,39 @@
 
 mod controller;
 
-use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QString, QUrl};
+use std::pin::Pin;
+
+use cxx_qt::casting::Upcast;
+use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QQmlEngine, QString, QUrl};
 
 fn main() {
-    // Follow the Plasma theme: prefer the KDE platform theme when running
-    // under Plasma (mirrors the Python app's _prefer_system_kde_theme).
-    // cxx-qt links the system Qt 6, whose default plugin paths already
-    // include /usr/lib/qt6/plugins (KDEPlasmaPlatformTheme6.so).
-    if std::env::var_os("QT_QPA_PLATFORMTHEME").is_none() {
-        let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
-        let is_plasma = desktop
-            .split(':')
-            .any(|token| matches!(token, "KDE" | "kde" | "plasma" | "Plasma"));
-        if is_plasma {
-            std::env::set_var("QT_QPA_PLATFORMTHEME", "kde");
-        }
+    // Follow the Plasma theme, mirroring the Python app's
+    // _prefer_system_kde_theme: under Plasma, default QT_QPA_PLATFORMTHEME
+    // to "kde" and add the system Qt plugin directory, so the KDE platform
+    // theme plugin is found even when Qt itself is bundled (AppImage).
+    let desktop = format!(
+        "{}:{}",
+        std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default(),
+        std::env::var("DESKTOP_SESSION").unwrap_or_default()
+    );
+    let is_plasma = desktop
+        .split(':')
+        .any(|token| matches!(token, "KDE" | "kde" | "plasma" | "Plasma"));
+    let has_kde_plugin =
+        std::path::Path::new("/usr/lib/qt6/plugins/platformthemes/KDEPlasmaPlatformTheme6.so")
+            .is_file();
+    if is_plasma && has_kde_plugin && std::env::var_os("QT_QPA_PLATFORMTHEME").is_none() {
+        std::env::set_var("QT_QPA_PLATFORMTHEME", "kde");
     }
 
     let mut app = QGuiApplication::new();
     if let Some(mut app) = app.as_mut() {
+        if is_plasma && has_kde_plugin {
+            // Bundled-Qt builds (AppImage) need the system plugin directory
+            // added explicitly; with system Qt it is already in the defaults.
+            app.as_mut()
+                .add_library_path(&QString::from("/usr/lib/qt6/plugins"));
+        }
         app.as_mut().set_application_name(&QString::from("sharedrop"));
         app.as_mut()
             .set_application_display_name(&QString::from("ShareDrop"));
@@ -29,6 +43,15 @@ fn main() {
             .set_application_version(&QString::from(env!("CARGO_PKG_VERSION")));
     }
     let mut engine = QQmlApplicationEngine::new();
+    // Bundled-Qt builds (AppImage) also need the system QML module directory
+    // so Plasma style modules (org.kde.breeze, org.kde.desktop) resolve when
+    // present; with system Qt it is already in the default import paths.
+    if std::path::Path::new("/usr/lib/qt6/qml").is_dir() {
+        if let Some(engine) = engine.as_mut() {
+            let qml_engine: Pin<&mut QQmlEngine> = engine.upcast_pin();
+            qml_engine.add_import_path(&QString::from("/usr/lib/qt6/qml"));
+        }
+    }
     // Window icon from the embedded qrc resource (set via the C++ helper;
     // QML ApplicationWindow has no icon property in Qt 6). QIcon takes
     // resource paths with the :/ prefix, not qrc:/ URLs.

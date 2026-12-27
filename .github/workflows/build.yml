@@ -1,0 +1,44 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: pacman -Syu --noconfirm --needed cargo cmake ninja qt6-base qt6-declarative which
+      - name: Core tests
+        run: cargo test --manifest-path rust/Cargo.toml -p sharedrop-core
+      - name: GUI build
+        run: cargo build --manifest-path rust/Cargo.toml -p sharedrop-gui
+      - name: GUI self-tests (offscreen, /bin/true CLI, temp config)
+        run: |
+          echo '{}' > /tmp/sd-cfg.json
+          echo "selftest" > /tmp/sharedrop-selftest-file.txt
+          export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_FORCE_STDERR_LOGGING=1
+          export SHAREDROP_CONFIG=/tmp/sd-cfg.json
+          BIN=rust/target/debug/sharedrop-gui
+          timeout 60 "$BIN" --selftest-validation
+          timeout 60 "$BIN" --selftest-worker
+          timeout 60 "$BIN" --selftest-settings
+          timeout 60 "$BIN" --selftest-load
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Compile and test
+        run: |
+          python -m compileall -q src tests run_sharedrop.py
+          QT_QPA_PLATFORM=offscreen PYTHONPATH=src python -m unittest discover -s tests -v

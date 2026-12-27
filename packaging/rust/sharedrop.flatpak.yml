@@ -1,0 +1,30 @@
+id: org.sharedrop.ShareDrop
+runtime: org.kde.Platform
+runtime-version: '6.8'
+sdk: org.kde.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: sharedrop
+finish-args:
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --filesystem=home:ro
+modules:
+  - name: sharedrop
+    buildsystem: simple
+    # Network is shared so cargo can fetch crates. Planned hardening:
+    # switch to vendored dependencies (cargo vendor) and drop this.
+    build-args:
+      - --share=network
+    build-commands:
+      - cargo build --release --manifest-path rust/Cargo.toml -p sharedrop-gui
+      - install -Dm755 rust/target/release/sharedrop-gui /app/bin/sharedrop
+      - install -Dm644 packaging/sharedrop.desktop /app/share/applications/org.sharedrop.ShareDrop.desktop
+      - sed -i 's/^Icon=.*/Icon=org.sharedrop.ShareDrop/' /app/share/applications/org.sharedrop.ShareDrop.desktop
+      - install -Dm644 packaging/sharedrop.svg /app/share/icons/hicolor/scalable/apps/org.sharedrop.ShareDrop.svg
+      - install -Dm644 LICENSE /app/share/licenses/org.sharedrop.ShareDrop/LICENSE
+    sources:
+      - type: dir
+        path: ../../..

@@ -1,0 +1,27 @@
+# Maintainer: ShareDrop contributors
+# Builds the Rust ShareDrop GUI from the GitHub release tarball.
+# Before building a release: update pkgver, then run `updpkgsums` (devtools).
+pkgname=sharedrop
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Upload one file to Filen.io or Proton Drive and create a public link"
+arch=('x86_64' 'aarch64')
+url="https://github.com/ThriV13/sharedrop"
+license=('GPL-3.0-only')
+depends=('qt6-base' 'qt6-declarative' 'qt6-wayland' 'qqc2-desktop-style')
+makedepends=('cargo' 'cmake' 'ninja')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/ThriV13/sharedrop/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "$srcdir/$pkgname-$pkgver/rust"
+  cargo build --release -p sharedrop-gui
+}
+
+package() {
+  cd "$srcdir/$pkgname-$pkgver"
+  install -Dm755 rust/target/release/sharedrop-gui "$pkgdir/usr/bin/sharedrop"
+  install -Dm644 packaging/sharedrop.desktop "$pkgdir/usr/share/applications/sharedrop.desktop"
+  install -Dm644 packaging/sharedrop.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/sharedrop.svg"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

@@ -4,70 +4,90 @@ Project-local instructions for coding agents working on ShareDrop. This is ordin
 
 ## Current status
 
-ShareDrop 0.4.0 is a **development draft**, not a verified release. Compilation, the unit tests, and the AppImage build were run on the maintainer's machine on 2026-12-26 (see `VERIFICATION.md`); GUI launch on a real display and real provider operations remain unverified for this revision. Never turn an unrun check into a claimed pass. Read `VERIFICATION.md` before reporting status.
+- The **Rust app** (`rust/`, cxx-qt 0.10 + QML/QtQuick, system Qt 6) is the primary application as of the 1.0 release line. Milestones M1 (core logic), M2 (config), M3 (full QML GUI: drag-and-drop, automatic file-type detection with manual override, settings grouped per provider, activity log, window icon) are implemented and tested headlessly. The Python app (`src/`) remains as the reference implementation and legacy 0.4.0 line.
+- Status is a **development draft until the maintainer confirms a real upload** through the Rust GUI. Never turn an unrun check into a claimed pass. Read `VERIFICATION.md` before reporting status; it records exactly what has and has not been executed.
+- Packaging for the Rust app (AppImage with bundled Qt, Arch PKGBUILD, deb, rpm, flatpak, GitHub Actions CI) is defined in `docs/PACKAGING.md`; CI workflows may be authored but not yet run — check `VERIFICATION.md` for their actual status.
 
 ## Read before changing code
 
 1. `README.md` for the user-facing behavior.
 2. `docs/DEVELOPMENT.md` for architecture and local workflows.
 3. `docs/PROVIDERS.md` for the CLI contracts and provider differences.
-4. `VERIFICATION.md` for the current validation gaps.
-5. `CONTRIBUTING.md` and `SECURITY.md` before preparing a pull request or public repository.
+4. `docs/PACKAGING.md` for release formats and the release process.
+5. `VERIFICATION.md` for the current validation gaps.
+6. `CONTRIBUTING.md` and `SECURITY.md` before preparing a pull request or public repository.
 
 ## Product invariants
 
 Preserve these behaviors unless the user explicitly requests a change:
 
-- Use PySide6 / Qt 6 on KDE Plasma with standard widgets and the desktop general font. Do not force a style, palette, stylesheet, font family, or font size.
+- Use Qt 6 on KDE Plasma with standard controls and the desktop general font. Do not force a style, palette, stylesheet, font family, or font size. Theme integration goes through the Qt API (platform theme + system plugin/QML import paths in `rust/gui/src/main.rs`, mirroring the Python `_prefer_system_kde_theme`), never through forced styling.
 - Keep the simple **Share**, **Settings**, and **Activity** tabs.
-- Accept one local file at a time. Review the file, category, provider, destination, and public-sharing consequences before any upload.
+- Accept one local file at a time (drag-and-drop takes the first dropped URL). Review the file, category, provider, destination, and public-sharing consequences before any upload.
+- File type is detected automatically ("Automatic (detect)") with a manual Image/Video/Other override; the detected and manual types are shown side by side.
 - Require explicit confirmation before upload and public-link creation.
 - Keep the editable public filename remote-only. Never rename the local source file.
 - Invoke CLIs with argument arrays and no shell. Do not concatenate shell command strings.
 - Stop immediately after a failed upload; do not attempt the public-link command.
 - Retain the same-name replacement warning for Filen and the provider-specific conflict explanation for Proton Drive.
 - Provide Copy link and Open link actions after success.
-- Preserve compatibility with the legacy `~/.config/filen-drop/config.json` through automatic fallback (new default: `~/.config/sharedrop/config.json`; `FILEN_DROP_CONFIG` remains honored), including the legacy Filen `folder` video destination and the existing Filen CLI flow.
-- Keep Filen and Proton settings independent. The selected provider may be shared persistent state; provider-specific CLI paths and folders may not overwrite one another.
+- Preserve compatibility with the legacy `~/.config/filen-drop/config.json` through automatic fallback (new default: `~/.config/sharedrop/config.json`; `FILEN_DROP_CONFIG` and `SHAREDROP_CONFIG` remain honored), including the legacy Filen `folder` video destination and the existing Filen CLI flow.
+- Keep provider settings independent and grouped per provider in Settings, so future providers can be added as new groups. The selected provider may be shared persistent state; provider-specific CLI paths and folders may not overwrite one another.
 
 ## Repository map
 
-- `src/sharedrop/core.py`: provider-independent job model, validation, category detection, command construction, CLI execution, URL extraction, and Proton temporary-name staging.
-- `src/sharedrop/app.py`: Qt widgets, provider selector, settings persistence, review/confirmation, worker thread, activity log, and clipboard/browser actions.
-- `tests/test_core.py`: general and Filen compatibility tests.
-- `tests/test_proton.py`: Proton command, expiration, URL, staging, and failure tests.
-- `tests/test_qt.py`: offscreen Qt smoke tests and provider-switching tests.
-- `packaging/`: AppRun, desktop entry, and icon used by the AppImage script.
-- `build-appimage.sh`: clean build, compilation, tests, PyInstaller, and AppImage assembly.
-- `docs/`: development, provider, and verification documentation.
+- `rust/core/` (`sharedrop-core`): Qt-free port of the provider logic — category detection, validation, command construction, URL extraction, Proton staging, `run_job`, config load/save. 30 tests.
+- `rust/gui/` (`sharedrop-gui`): cxx-qt QML application. `src/main.rs` (app entry, Plasma theme integration, window icon), `src/controller.rs` (QObject bridge to QML: properties + `initialize`/`saveSettings`/`setSourceUrl`/`startUpload` invokables, background worker thread), `qml/main.qml` (all three tabs + headless self-tests), `build.rs` (QML module + qrc icon resource), `include/iconhelper.h` (C++ window-icon helper), `resources.qrc` (embeds `packaging/sharedrop.svg`).
+- `src/sharedrop/` + `tests/`: Python reference implementation (35 tests) and its tests.
+- `packaging/`: AppRun, desktop entry, icon shared by all formats. `packaging/rust/`: PKGBUILD, deb/rpm/flatpak packaging files.
+- `build-appimage.sh`: Python AppImage build. `build-rust-appimage.sh`: Rust AppImage build (manual Qt bundling — linuxdeployqt refuses glibc>2.35 hosts; the script prints the bundle's glibc floor).
+- `.github/workflows/`: CI release workflows (see `docs/PACKAGING.md`).
+- `docs/`: development, provider, packaging, and verification documentation.
 
 ## Local setup and checks
 
-Run commands from the repository root. Use a virtual environment and do not install packages globally.
+### Python (reference implementation)
 
 ```bash
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m compileall -q src tests run_sharedrop.py
-QT_QPA_PLATFORM=offscreen PYTHONPATH=src python -m unittest discover -s tests -v
+python3 -m compileall -q src tests run_sharedrop.py
+QT_QPA_PLATFORM=offscreen PYTHONPATH=src python3 -m unittest discover -s tests -v
+PYTHONPATH=src python3 run_sharedrop.py   # source run
+bash build-appimage.sh                    # Python AppImage (network required)
 ```
 
-For a source run:
+### Rust (primary app)
 
 ```bash
-PYTHONPATH=src python run_sharedrop.py
+cd rust
+cargo test -p sharedrop-core                       # 30 core/config/proton tests
+cargo build -p sharedrop-gui                       # debug GUI binary
+cargo build --release -p sharedrop-gui             # release binary
+./target/debug/sharedrop-gui                       # run the app
+bash ../build-rust-appimage.sh                     # Qt-bundled AppImage (network required)
 ```
 
-For a package build on a Linux machine with network access:
+Headless GUI self-tests (no real CLI, no network, temp config only — always point `SHAREDROP_CONFIG` at a pre-seeded `{}` temp file so the legacy-config fallback cannot read the maintainer's real config):
 
 ```bash
-bash build-appimage.sh
+cd rust
+echo '{}' > /tmp/sd-cfg.json
+QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_FORCE_STDERR_LOGGING=1 \
+  SHAREDROP_CONFIG=/tmp/sd-cfg.json ./target/debug/sharedrop-gui --selftest-validation
+# also: --selftest-worker (needs /tmp/sharedrop-selftest-file.txt to exist),
+#       --selftest-settings, --selftest-load
+# plain boot check: run without arguments under `timeout 25`; exit 124 + empty
+# log means the QML loaded cleanly.
 ```
 
-The build script installs build dependencies, so do not run it in an offline or shared environment without authorization. It creates `.build/` and `dist/`; both are ignored by Git.
+## Environment quirks (maintainer machine and agent sandbox)
 
-If native execution is unavailable, perform only safe static inspection and report exactly which checks remain unrun. Do not substitute a text search for Python compilation or a Qt test result.
+- Prefix Python/Qt/cargo commands with `env -u LD_LIBRARY_PATH`: the agent sandbox injects an old `libstdc++` that breaks Qt/PySide6 imports. This is a sandbox quirk, not a project issue.
+- Invoke `/usr/bin/cargo` directly (repo Rust 1.101). Never let cargo fall through to a rustup proxy — a proxy corrupted the maintainer's toolchain earlier. Do not attempt rustup repairs from the sandbox.
+- The system Qt routes its log messages away from non-TTY stderr in the sandbox, so QML errors and `console.log` are invisible unless `QT_FORCE_STDERR_LOGGING=1` is set. Always set it when boot-testing; an "empty log" without it proves nothing.
+- The shell is zsh with a Polish locale: no word splitting of unquoted variables, `PIPESTATUS` exists, error messages may be Polish.
+- The desktop app stages `write_file`/`edit` results as `.tmp` files that land asynchronously; verify with `ls`/`grep` after a short sleep before building.
+- Qt resources are zstd-compressed in the binary: `strings`/`grep` cannot find QML source in it. Resource *names* are UTF-16. Verify embedding by booting with logging forced, not by string search.
+- cxx-qt-build tracks `.qml` and `.qrc` changes: QML-only edits trigger a rebuild (~5 s); bridge (`.rs`) changes regenerate C++ and take minutes.
 
 ## Provider rules
 
@@ -97,11 +117,20 @@ Destinations must be under `/my-files`, `/devices`, or `/shared-with-me`. Parent
 
 See `docs/PROVIDERS.md` and the official references before changing these commands.
 
+## Release process (see docs/PACKAGING.md for details)
+
+1. Confirm the maintainer has done a real upload test through the app being released; record it in `VERIFICATION.md`.
+2. Bump the version in `rust/Cargo.toml` (workspace) and `rust/gui/Cargo.toml` (and Python version strings if the Python app is released too).
+3. Update `VERIFICATION.md` and the changelog/release notes with actual evidence; list every unrun check.
+4. Run both test suites and the GUI self-tests; build the AppImage with `bash build-rust-appimage.sh` and boot-test it offscreen with `QT_FORCE_STDERR_LOGGING=1`.
+5. Commit, then tag `vX.Y.Z` and push the tag — the CI workflow (`.github/workflows/`) builds the release assets on native runners.
+6. Create the GitHub release with `gh release create vX.Y.Z ...` (full release, not pre-release, only when the maintainer says so), attach the verified AppImage, and let CI attach the rest. Review the staged diff before every commit; never commit credentials, `*.spec` PyInstaller artifacts, or `.qmlls.ini` (absolute paths).
+
 ## Security and scope
 
 - Never print, save, commit, or transmit passwords, API keys, session tokens, credential-bearing configuration, environment dumps, or private server details.
 - Do not put credentials in command-line arguments, issue reports, test fixtures, logs, or documentation.
-- Use non-sensitive dummy files and mocked runners for automated tests. Real uploads and public links require explicit user approval and a separate manual test plan.
+- Use non-sensitive dummy files and mocked runners for automated tests. Real uploads and public links require explicit user approval and a separate manual test plan — the maintainer performs them, never the agent.
 - Do not start, restart, reconfigure, or clean up the user's server-side Filen or homelab services for this desktop project.
 - Do not add a shell invocation, disable validation, or weaken the public-sharing confirmation to make a test pass.
 - Review ignored files and the staged diff before every commit. Do not use `git add -f` to bypass a sensitive-file ignore rule.
@@ -111,24 +140,26 @@ See `docs/PROVIDERS.md` and the official references before changing these comman
 For every code change:
 
 1. Keep the change scoped and update or add focused tests.
-2. Run compilation and the full core/offscreen Qt suite when native execution is available.
-3. Run relevant manual checks on KDE Plasma, including system-font and theme behavior.
+2. Run compilation and the full suites when native execution is available: Python 35 tests, Rust 30 core tests, and the GUI self-tests for GUI changes.
+3. Run relevant manual checks on KDE Plasma, including system-font and theme behavior (the maintainer does the real-display checks).
 4. For provider changes, test both success and failure with non-sensitive files and verify that no link command follows a failed upload.
-5. Update README, provider documentation, and `VERIFICATION.md` when behavior or validation status changes.
-6. Report commands actually run, their results, and every check that remains unrun. Do not claim packaging or real provider verification without evidence.
+5. Update README, provider/packaging documentation, and `VERIFICATION.md` when behavior or validation status changes.
+6. Report commands actually run, their results, and every check that remains unrun. Do not claim packaging, CI, or real provider verification without evidence.
 
 ## Agent task handoff template
 
 Copy this into a new agent session and fill in the brackets:
 
 ```text
-Read AGENTS.md, README.md, docs/DEVELOPMENT.md, docs/PROVIDERS.md, and VERIFICATION.md.
+Read AGENTS.md, README.md, docs/DEVELOPMENT.md, docs/PROVIDERS.md, docs/PACKAGING.md, and VERIFICATION.md.
 Goal: [one scoped outcome].
 Acceptance criteria: [observable behavior and required tests].
-Constraints: preserve the product invariants and security rules in AGENTS.md.
-Work on a new branch named agent/[short-task].
+Constraints: preserve the product invariants and security rules in AGENTS.md;
+note the environment quirks section (env -u LD_LIBRARY_PATH, /usr/bin/cargo,
+QT_FORCE_STDERR_LOGGING=1 for Qt log visibility).
+Work on the maintainer's checkout; commit with the required Mistral Vibe trailer.
 Do not use real credentials, real uploads, or server-side changes.
-Run [compilation/tests] if the environment supports them; otherwise list them as unrun.
+Run [compilation/tests/self-tests] if the environment supports them; otherwise list them as unrun.
 Update documentation and VERIFICATION.md if behavior or status changes.
 Return a concise summary of files changed, commands run, results, and remaining manual checks.
 ```
