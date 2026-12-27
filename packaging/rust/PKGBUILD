@@ -6,13 +6,13 @@
 # then run makepkg -sf in packaging/rust/. CI does exactly this on each tag.
 pkgname=sharedrop
 pkgver=1.0.0
-pkgrel=7
+pkgrel=8
 pkgdesc="Upload one file to Filen.io or Proton Drive and create a public link"
 arch=('x86_64' 'aarch64')
 url="https://github.com/ThriV13/sharedrop"
 license=('GPL-3.0-only')
-depends=('qt6-base' 'qt6-declarative' 'qt6-wayland' 'qqc2-desktop-style')
-makedepends=('cargo' 'cmake' 'ninja')
+depends=('qt6-base' 'qt6-declarative' 'qt6-wayland' 'qqc2-desktop-style' 'purpose')
+makedepends=('cargo' 'cmake' 'ninja' 'purpose' 'kcoreaddons')
 source=("sharedrop-$pkgver.tar.gz")
 sha256sums=('SKIP')
 
@@ -25,13 +25,22 @@ build() {
   # (undefined cxxbridge symbols). Build with a clean flag environment.
   env -u CFLAGS -u CXXFLAGS -u CPPFLAGS -u LDFLAGS -u RUSTFLAGS \
     cargo build --release -p sharedrop-gui
+
+  # Dolphin "Share" submenu plugin (KDE Purpose framework). Plain C++ build,
+  # so the makepkg flag environment is safe here (unlike the cxx-qt link).
+  cmake -S "$srcdir/$pkgname-$pkgver/packaging/purpose" \
+    -B "$srcdir/purpose-build" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build "$srcdir/purpose-build"
 }
 
 package() {
   cd "$srcdir/$pkgname-$pkgver"
   install -Dm755 rust/target/release/sharedrop-gui "$pkgdir/usr/bin/sharedrop"
   install -Dm644 packaging/sharedrop.desktop "$pkgdir/usr/share/applications/sharedrop.desktop"
-  install -Dm644 packaging/sharedrop-servicemenu.desktop "$pkgdir/usr/share/kio/servicemenus/sharedrop.desktop"
   install -Dm644 packaging/sharedrop.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/sharedrop.svg"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  # Purpose plugin: adds ShareDrop to Dolphin's existing Share submenu.
+  DESTDIR="$pkgdir" cmake --install "$srcdir/purpose-build"
 }

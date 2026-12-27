@@ -1,0 +1,22 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "ShareDrop contributors"
+            }
+        ],
+        "Category": "Utilities",
+        "Description": "Upload a file with ShareDrop and create a public link",
+        "Description[pl]": "Prześlij plik przez ShareDrop i utwórz publiczny link",
+        "Icon": "sharedrop",
+        "License": "GPL-3.0-only",
+        "Name": "ShareDrop"
+    },
+    "X-Purpose-ActionDisplay": "Upload with ShareDrop",
+    "X-Purpose-ActionDisplay[pl]": "Prześlij przez ShareDrop",
+    "X-Purpose-Configuration": [],
+    "X-Purpose-Constraints": [],
+    "X-Purpose-PluginTypes": [
+        "Export"
+    ]
+}
