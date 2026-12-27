@@ -53,6 +53,10 @@ pub mod ffi {
         fn save_settings(self: Pin<&mut Self>);
 
         #[qinvokable]
+        #[cxx_name = "savePreferences"]
+        fn save_preferences(self: Pin<&mut Self>);
+
+        #[qinvokable]
         #[cxx_name = "setSourceUrl"]
         fn set_source_url(self: Pin<&mut Self>, url: &QUrl);
 
@@ -145,10 +149,10 @@ impl ffi::Controller {
         self.set_status_text(QString::from("Ready"));
     }
 
-    /// Persist the settings properties to the configuration file
-    /// (atomic temp-file + rename, mode 0600, handled by sharedrop-core).
-    pub fn save_settings(mut self: Pin<&mut Self>) {
-        let config = Config {
+    /// Snapshot the current property values into a Config. Shared by the
+    /// explicit Save settings button and the automatic preference saves.
+    fn config_snapshot(&self) -> Config {
+        Config {
             provider: self.provider().to_string(),
             cli: self.filen_cli().to_string(),
             // Legacy key: mirrors the video folder on save (Python behavior).
@@ -162,7 +166,13 @@ impl ffi::Controller {
             proton_other_folder: self.proton_other_folder().to_string(),
             expires: self.expires().to_string(),
             downloadable: *self.downloadable(),
-        };
+        }
+    }
+
+    /// Persist the settings properties to the configuration file
+    /// (atomic temp-file + rename, mode 0600, handled by sharedrop-core).
+    pub fn save_settings(mut self: Pin<&mut Self>) {
+        let config = self.config_snapshot();
         match save_config(&config) {
             Ok(()) => {
                 self.as_mut()
@@ -176,6 +186,18 @@ impl ffi::Controller {
                     "Could not save settings: {error}"
                 )));
             }
+        }
+    }
+
+    /// Persist the Share-tab preferences (provider, link expiry, download
+    /// preference) immediately when they change, so the last used values are
+    /// remembered without pressing Save settings. Quiet on success: no status
+    /// or activity-log noise.
+    pub fn save_preferences(mut self: Pin<&mut Self>) {
+        if let Err(error) = save_config(&self.config_snapshot()) {
+            self.as_mut().set_status_text(QString::from(format!(
+                "Could not save settings: {error}"
+            )));
         }
     }
 

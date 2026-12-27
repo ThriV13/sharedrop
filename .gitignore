@@ -49,3 +49,9 @@ Thumbs.db
 # Rust
 rust/target/
 .qmlls.ini
+
+# makepkg artifacts (Arch package builds in packaging/rust/)
+packaging/rust/pkg/
+packaging/rust/src/
+*.pkg.tar.zst
+*.pkg.tar.xz

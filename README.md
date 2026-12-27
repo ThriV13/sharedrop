@@ -1,6 +1,6 @@
 # ShareDrop
 
-ShareDrop is a small Qt 6 desktop app for uploading one local file and creating a public link. It supports **Filen.io** and **Proton Drive**, with a provider selector above the **Share**, **Settings**, and **Activity** tabs.
+ShareDrop is a small Qt 6 desktop app for uploading one local file and creating a public link. It supports **Filen.io** and **Proton Drive**, with **Share**, **Settings**, and **Activity** tabs; the provider selector sits on the Share tab.
 
 The primary implementation is the **Rust app** (`rust/`, cxx-qt + QML/QtQuick); the **Python app** (`src/`, PySide6) remains as the reference implementation and legacy 0.4.0 line. Both share the same behavior, configuration format, and provider contracts.
 
@@ -108,8 +108,8 @@ ShareDrop does not ask for, display, or intentionally store either service's pas
 
 ## Interface and desktop integration
 
-- **Share**: provider-aware file selection, detected/manual type, destination preview, editable remote filename, upload progress, and the resulting public link.
-- **Settings**: independent Filen/Proton CLI paths and photo/video/other destinations, link expiration, and the Filen download option.
+- **Share**: drag-and-drop zone, provider/category/link-expiry selectors and the Filen download option (each field explains itself via tooltip instead of a label; fields always show a current value or a placeholder), file selection, detected/manual type, destination preview, editable remote filename, upload progress, and the resulting public link. The link expiry defaults to 7 days and remembers the last used value; the provider and download preference are also saved automatically when changed.
+- **Settings**: independent Filen/Proton CLI paths and image/video/other destination folders (placeholders + tooltips instead of labels), saved with **Save settings**.
 - **Activity**: operation log, with **Copy log** and **Clear log** actions.
 
 The app explicitly uses Qt's `QFontDatabase.systemFont(QFontDatabase.GeneralFont)`. It does not force a Qt style, palette, stylesheet, font family, or font size. Standard Qt widgets, native drag-and-drop, and theme icons are used so KDE Plasma can supply the desktop theme.
