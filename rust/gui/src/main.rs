@@ -32,6 +32,11 @@ fn main() {
     // QApplication (not plain QGuiApplication) so widget-based platform
     // fallbacks work — the tray icon context menu is a QMenu.
     let mut app = controller::create_application();
+    if !controller::ensure_single_instance() {
+        // Another instance is already running; it was asked to show its
+        // window. Exit instead of starting a second instance.
+        std::process::exit(0);
+    }
     if let Some(mut app) = app.as_mut() {
         if is_plasma && has_kde_plugin {
             // Bundled-Qt builds (AppImage) need the system plugin directory

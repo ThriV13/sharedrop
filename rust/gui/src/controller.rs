@@ -24,6 +24,7 @@ pub mod ffi {
         fn sharedrop_set_window_icon(path: &QString);
         fn sharedrop_copy_to_clipboard(text: &QString);
         fn sharedrop_create_application(args: &QVector_QByteArray) -> UniquePtr<QGuiApplication>;
+        fn sharedrop_ensure_single_instance() -> bool;
     }
 
     extern "RustQt" {
@@ -158,6 +159,13 @@ pub fn create_application() -> cxx::UniquePtr<cxx_qt_lib::QGuiApplication> {
         vector.append(cxx_qt_lib::QByteArray::from(arg.as_bytes()));
     }
     ffi::sharedrop_create_application(&vector)
+}
+
+/// Single-instance guard: returns false when another instance is already
+/// running (it was asked over a local socket to show its window) — the
+/// caller should then exit instead of starting a second instance.
+pub fn ensure_single_instance() -> bool {
+    ffi::sharedrop_ensure_single_instance()
 }
 
 impl ffi::Controller {

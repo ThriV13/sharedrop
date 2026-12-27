@@ -3,13 +3,22 @@
 #include <memory>
 
 #include <QtCore/QByteArray>
+#include <QtCore/QLockFile>
 #include <QtCore/QObject>
+#include <QtCore/QStandardPaths>
 #include <QtCore/QString>
 #include <QtCore/QVector>
 #include <QtGui/QClipboard>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QIcon>
+#include <QtGui/QWindow>
+#include <QtNetwork/QLocalServer>
+#include <QtNetwork/QLocalSocket>
 #include <QtWidgets/QApplication>
+
+#ifdef Q_OS_UNIX
+#include <unistd.h>
+#endif
 
 // Set the application window icon from a resource path
 // (e.g. qrc:/icons/sharedrop.svg). cxx-qt-lib has no QIcon wrapper,
@@ -61,4 +70,60 @@ inline std::unique_ptr<QGuiApplication> sharedrop_create_application(const QVect
     std::unique_ptr<QGuiApplication> app(new QApplication(data->argc, data->argv.data()));
     data->setParent(app.get());
     return app;
+}
+
+// Single-instance guard. The first instance holds a lock file and listens on
+// a local socket; any later launch connects to that socket, asks the running
+// instance to show its window, and exits. Returns true for the primary
+// instance; false when another instance is already running (the caller should
+// exit). Per-user socket/lock names keep different users independent.
+inline bool sharedrop_ensure_single_instance()
+{
+#ifdef Q_OS_UNIX
+    const QString suffix = QString::number(static_cast<unsigned long>(getuid()));
+#else
+    const QString suffix = QStringLiteral("default");
+#endif
+    const QString runtimeDir =
+        QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
+    const QString socketName = QStringLiteral("sharedrop-") + suffix;
+
+    static QLockFile lock(runtimeDir + QStringLiteral("/sharedrop-") + suffix +
+                          QStringLiteral(".lock"));
+    if (!lock.tryLock(200)) {
+        // Another instance holds the lock: ask it to show its window. Retry
+        // briefly to cover the primary's startup window before it listens.
+        for (int attempt = 0; attempt < 10; ++attempt) {
+            QLocalSocket socket;
+            socket.connectToServer(socketName);
+            if (socket.waitForConnected(300)) {
+                socket.write("show\n");
+                socket.flush();
+                socket.waitForBytesWritten(300);
+                break;
+            }
+        }
+        return false;
+    }
+
+    // Primary instance: listen for show requests from later launches.
+    static QLocalServer* server = nullptr;
+    if (!server) {
+        QLocalServer::removeServer(socketName); // stale socket from a dead instance
+        server = new QLocalServer();
+        server->listen(socketName);
+        QObject::connect(server, &QLocalServer::newConnection, []() {
+            while (server->hasPendingConnections()) {
+                QLocalSocket* socket = server->nextPendingConnection();
+                socket->deleteLater();
+            }
+            qInfo() << "ShareDrop: show request from another instance";
+            for (QWindow* window : QGuiApplication::allWindows()) {
+                window->show();
+                window->raise();
+                window->requestActivate();
+            }
+        });
+    }
+    return true;
 }
