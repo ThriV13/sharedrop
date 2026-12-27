@@ -16,9 +16,15 @@ makedepends=('cargo' 'cmake' 'ninja')
 source=("sharedrop-$pkgver.tar.gz")
 sha256sums=('SKIP')
 
+options=('!lto')
+
 build() {
   cd "$srcdir/$pkgname-$pkgver/rust"
-  cargo build --release -p sharedrop-gui
+  # makepkg injects Arch CFLAGS/CXXFLAGS/LDFLAGS (incl. -flto and --as-needed)
+  # into the build environment; those flags break the cxx-qt C++/Rust LTO link
+  # (undefined cxxbridge symbols). Build with a clean flag environment.
+  env -u CFLAGS -u CXXFLAGS -u CPPFLAGS -u LDFLAGS -u RUSTFLAGS \
+    cargo build --release -p sharedrop-gui
 }
 
 package() {
