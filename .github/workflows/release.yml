@@ -41,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install tools and build dependencies
-        run: pacman -Syu --noconfirm --needed base-devel curl cargo cmake ninja qt6-base qt6-declarative
+        run: pacman -Syu --noconfirm --needed base-devel curl git cargo cmake ninja qt6-base qt6-declarative
       - name: Create the source tarball from the checkout (private repo, anonymous URLs 404)
         run: |
           git archive --format=tar.gz --prefix="sharedrop-${VERSION#v}/" \
