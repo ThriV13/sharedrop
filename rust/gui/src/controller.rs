@@ -175,7 +175,7 @@ pub fn create_application() -> cxx::UniquePtr<cxx_qt_lib::QGuiApplication> {
 }
 
 /// Single-instance guard: returns false when another instance is already
-/// running (it was asked over a local socket to show its window) — the
+/// running (it was asked over a local socket to show its window); the
 /// caller should then exit instead of starting a second instance.
 pub fn ensure_single_instance() -> bool {
     ffi::sharedrop_ensure_single_instance()

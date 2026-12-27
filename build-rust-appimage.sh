@@ -65,7 +65,7 @@ else
   ln -sfn usr/share/icons/hicolor/scalable/apps/sharedrop.svg "$APP_DIR/.DirIcon"
 fi
 
-printf '%s\n' 'Bundling shared libraries (glibc family excluded — it must come from the host).'
+printf '%s\n' 'Bundling shared libraries (glibc family excluded; it must come from the host).'
 ldd "$APP_DIR/usr/bin/sharedrop" | awk '/=> \// {print $3} /^\// {print $1}' | sort -u | while read -r lib; do
   case "$lib" in
     */ld-linux*|*/libc.so*|*/libm.so*|*/libpthread*|*/libdl.so*|*/librt.so*|*/libutil.so*|*/libresolv.so*|*/libnsl.so*|*/libanl.so*)

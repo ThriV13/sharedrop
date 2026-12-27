@@ -13,7 +13,7 @@ ApplicationWindow {
     minimumWidth: 660
     minimumHeight: 520
     // --background (autostart) and external file launches (context menu /
-    // Open With) start hidden — the file flow shows only the confirmation
+    // Open With) start hidden; the file flow shows only the confirmation
     // popup; without an available tray the window stays visible so the app
     // stays reachable.
     visible: (!startBackground && !startWithFile) || !trayIcon.available
@@ -62,7 +62,7 @@ ApplicationWindow {
 
     // External launch with a file (context menu / Open With, or a path
     // forwarded by another instance): load the file and show ONLY the
-    // confirmation popup — the main window stays hidden for a seamless
+    // confirmation popup; the main window stays hidden for a seamless
     // share flow. freshLaunch is true when this process was started solely
     // for this file (context menu on a not-yet-running app).
     property bool externalFreshLaunch: false
@@ -301,7 +301,7 @@ ApplicationWindow {
     // main window stays hidden; follows the Plasma theme like the main window.
     Window {
         id: confirmWindow
-        title: qsTr("ShareDrop — confirm upload")
+        title: qsTr("ShareDrop - confirm upload")
         width: 480
         height: confirmColumn.implicitHeight + 40
         minimumWidth: 480
@@ -377,9 +377,9 @@ ApplicationWindow {
         id: trayIcon
         visible: true
         tooltip: {
-            if (controller.running) return qsTr("ShareDrop — uploading…")
+            if (controller.running) return qsTr("ShareDrop - uploading…")
             if (linkPendingCopy && controller.result_url !== "")
-                return qsTr("ShareDrop — click to copy the link")
+                return qsTr("ShareDrop - click to copy the link")
             return qsTr("ShareDrop")
         }
         // Tray icon color states: orange while an upload is ongoing, green

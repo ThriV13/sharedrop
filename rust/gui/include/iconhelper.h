@@ -47,7 +47,7 @@ inline void sharedrop_copy_to_clipboard(const QString& text)
 
 // Create the application object as a QApplication (QtWidgets), returned as
 // its base QGuiApplication for cxx-qt-lib. A QApplication (not just
-// QGuiApplication) is required so widget-based platform fallbacks work —
+// QGuiApplication) is required so widget-based platform fallbacks work,
 // notably the tray icon context menu (QMenu), which aborts under a plain
 // QGuiApplication. Mirrors cxx-qt-lib's qguiapplicationNew: Qt keeps
 // references to argc/argv, so the argument storage is parented to the

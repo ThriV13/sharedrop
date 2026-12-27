@@ -30,7 +30,7 @@ fn main() {
     }
 
     // QApplication (not plain QGuiApplication) so widget-based platform
-    // fallbacks work — the tray icon context menu is a QMenu.
+    // fallbacks work; the tray icon context menu is a QMenu.
     let mut app = controller::create_application();
     if !controller::ensure_single_instance() {
         // Another instance is already running; it was asked to show its

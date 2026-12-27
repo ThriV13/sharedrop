@@ -20,9 +20,9 @@ The installed binary is always named `sharedrop` (matching the desktop entry, `S
 bash build-rust-appimage.sh
 ```
 
-The script runs the `sharedrop-core` tests, builds the release binary, assembles an AppDir (binary, desktop entry, icon, PNG `.DirIcon` via `rsvg-convert` when available), copies the required shared libraries (glibc family excluded), Qt plugins (platformthemes excluded — the KDE theme plugin comes from the host) and QML modules into the AppDir, writes an `AppRun` that points `LD_LIBRARY_PATH`/`QT_PLUGIN_PATH`/`QML_IMPORT_PATH` at the bundle, and packs with `appimagetool` (downloaded into `.build/rust-appimage/tools/`, cached) into `dist/ShareDrop-rust-<arch>.AppImage` after an archive verification and SHA-256 printout. Bundling is manual: linuxdeployqt refuses hosts with glibc newer than 2.35.
+The script runs the `sharedrop-core` tests, builds the release binary, assembles an AppDir (binary, desktop entry, icon, PNG `.DirIcon` via `rsvg-convert` when available), copies the required shared libraries (glibc family excluded), Qt plugins (platformthemes excluded; the KDE theme plugin comes from the host) and QML modules into the AppDir, writes an `AppRun` that points `LD_LIBRARY_PATH`/`QT_PLUGIN_PATH`/`QML_IMPORT_PATH` at the bundle, and packs with `appimagetool` (downloaded into `.build/rust-appimage/tools/`, cached) into `dist/ShareDrop-rust-<arch>.AppImage` after an archive verification and SHA-256 printout. Bundling is manual: linuxdeployqt refuses hosts with glibc newer than 2.35.
 
-**glibc floor:** the bundle's maximum required glibc symbol version is printed during the build. The binary itself needs GLIBC_2.39, but Arch's Qt 6.12 libraries (libQt6Qml, libQt6Gui) raise the bundle floor to **GLIBC_2.44** — the AppImage built on Arch/CachyOS rolling therefore requires glibc 2.44+ (current Arch, and distros of similar vintage). Wider compatibility requires building the binary and bundling Qt on an older-glibc image with a sufficiently new Qt (CI hardening item, not yet done).
+**glibc floor:** the bundle's maximum required glibc symbol version is printed during the build. The binary itself needs GLIBC_2.39, but Arch's Qt 6.12 libraries (libQt6Qml, libQt6Gui) raise the bundle floor to **GLIBC_2.44**; the AppImage built on Arch/CachyOS rolling therefore requires glibc 2.44+ (current Arch, and distros of similar vintage). Wider compatibility requires building the binary and bundling Qt on an older-glibc image with a sufficiently new Qt (CI hardening item, not yet done).
 
 Plasma theme integration is inside the app, not the package: `rust/gui/src/main.rs` defaults `QT_QPA_PLATFORMTHEME=kde` under Plasma and adds `/usr/lib/qt6/plugins` (platform themes) and `/usr/lib/qt6/qml` (style modules) through the Qt API when they exist. On hosts without them the app falls back to the default Qt style. No style, palette, or font is ever forced.
 
@@ -63,7 +63,7 @@ The manifest uses the `org.kde.Platform`/`org.kde.Sdk` runtime (Qt 6 included) p
 
 ## CI release workflow
 
-`.github/workflows/release.yml` runs on every pushed tag `v*` (or manually via `workflow_dispatch` with a `version` input, which builds from `main`): the `appimage` and `arch` jobs run in `archlinux:base-devel` containers, the `rpm` job in a `fedora` container, and the `publish` job attaches all artifacts to the GitHub release `v$VERSION` with `gh release upload`. Flatpak and deb jobs were removed per maintainer decision. CI status for each job is recorded in `VERIFICATION.md` — an authored workflow is not a passing workflow.
+`.github/workflows/release.yml` runs on every pushed tag `v*` (or manually via `workflow_dispatch` with a `version` input, which builds from `main`): the `appimage` and `arch` jobs run in `archlinux:base-devel` containers, the `rpm` job in a `fedora` container, and the `publish` job attaches all artifacts to the GitHub release `v$VERSION` with `gh release upload`. Flatpak and deb jobs were removed per maintainer decision. CI status for each job is recorded in `VERIFICATION.md`; an authored workflow is not a passing workflow.
 
 ## Release checklist
 
