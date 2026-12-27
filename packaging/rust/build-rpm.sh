@@ -12,7 +12,7 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
-cp "$ROOT/packaging/sharedrop.desktop" "$ROOT/packaging/sharedrop.svg" "$ROOT/LICENSE" "$WORK/SOURCES/"
+cp "$ROOT/packaging/sharedrop.desktop" "$ROOT/packaging/sharedrop-servicemenu.desktop" "$ROOT/packaging/sharedrop.svg" "$ROOT/LICENSE" "$WORK/SOURCES/"
 cp "$ROOT/packaging/rust/sharedrop.spec" "$WORK/SPECS/"
 
 rpmbuild -bb \

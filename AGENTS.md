@@ -25,7 +25,7 @@ Preserve these behaviors unless the user explicitly requests a change:
 - Keep the simple **Share**, **Settings**, and **Activity** tabs.
 - Accept one local file at a time (drag-and-drop takes the first dropped URL). Review the file, category, provider, destination, and public-sharing consequences before any upload.
 - File type is detected automatically ("Automatic (detect)") with a manual Image/Video/Other override; the detected and manual types are shown side by side.
-- Require explicit confirmation before upload and public-link creation.
+- Upload confirmation (maintainer request 2026-12-27): clicking **Upload & Share** in the app uploads directly, no dialog. Launches **with a file argument** (Dolphin context menu "Share" submenu, Open With, or a file forwarded by another instance) load the file, show the window, and open the confirmation dialog — external launches always require confirmation. The dialog text shows provider, destination, and expiry.
 - Keep the editable public filename remote-only. Never rename the local source file.
 - Invoke CLIs with argument arrays and no shell. Do not concatenate shell command strings.
 - Stop immediately after a failed upload; do not attempt the public-link command.
@@ -38,7 +38,7 @@ Preserve these behaviors unless the user explicitly requests a change:
 ## Repository map
 
 - `rust/core/` (`sharedrop-core`): Qt-free port of the provider logic — category detection, validation, command construction, URL extraction, Proton staging, `run_job`, config load/save, freedesktop autostart entry management (`autostart.rs`). 35 tests.
-- `rust/gui/` (`sharedrop-gui`): cxx-qt QML application. `src/main.rs` (app entry — **QApplication** via the C++ helper, required so the tray context menu (QMenu) works; Plasma theme integration, window icon), `src/controller.rs` (QObject bridge to QML: properties + `initialize`/`saveSettings`/`savePreferences`/`setAutostart`/`copyToClipboard`/`setSourceUrl`/`startUpload` invokables, background worker thread), `qml/main.qml` (all three tabs + tray icon + notifications + headless self-tests), `build.rs` (QML module + qrc icon resources + Qt6Widgets link), `include/iconhelper.h` (C++ helpers: window icon, clipboard copy, QApplication construction), `resources.qrc` (embeds `packaging/sharedrop.svg` + `packaging/sharedrop-active.svg`).
+- `rust/gui/` (`sharedrop-gui`): cxx-qt QML application. `src/main.rs` (app entry — **QApplication** via the C++ helper, required so the tray context menu (QMenu) works; Plasma theme integration, window icon, single-instance guard), `src/controller.rs` (QObject bridge to QML: properties + `initialize`/`saveSettings`/`savePreferences`/`setAutostart`/`copyToClipboard`/`setSourceUrl`/`setSourcePath`/`takePendingFile`/`startUpload` invokables, background worker thread), `qml/main.qml` (all three tabs + tray icon + notifications + external-file handling + headless self-tests), `build.rs` (QML module + qrc icon resources + Qt6Widgets/Qt6Network links), `include/iconhelper.h` (C++ helpers: window icon, clipboard copy, QApplication construction, single-instance guard with file forwarding, startup-file parsing), `resources.qrc` (embeds `packaging/sharedrop.svg` + `sharedrop-active.svg` + `sharedrop-success.svg`).
 - `src/sharedrop/` + `tests/`: Python reference implementation (35 tests) and its tests.
 - `packaging/`: AppRun, desktop entry, icon shared by all formats. `packaging/rust/`: PKGBUILD, deb/rpm/flatpak packaging files.
 - `build-appimage.sh`: Python AppImage build. `build-rust-appimage.sh`: Rust AppImage build (manual Qt bundling — linuxdeployqt refuses glibc>2.35 hosts; the script prints the bundle's glibc floor).
@@ -80,9 +80,14 @@ QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_FORCE_STDERR_LOGGING=1 \
 #       --selftest-autostart (also set SHAREDROP_AUTOSTART_DIR to a temp dir
 #       so the real ~/.config/autostart is never touched),
 #       --selftest-trayclick (simulates the post-upload tray click state
-#       machine: first click copies, second opens the window)
+#       machine: first click copies, second opens the window; asserts the
+#       orange/green/blue icon states),
+#       --selftest-external (simulates a context-menu launch: file loaded,
+#       remote name prefilled, confirmation dialog open)
 # plain boot check: run without arguments under `timeout 25`; exit 124 + empty
-# log means the QML loaded cleanly.
+# log means the QML loaded cleanly. Always set SHAREDROP_INSTANCE_SUFFIX (see
+# the single-instance quirk below) so tests do not collide with a running
+# desktop instance.
 ```
 
 ## Environment quirks (maintainer machine and agent sandbox)

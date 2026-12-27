@@ -21,16 +21,19 @@ supported through their command line clients.
 %install
 mkdir -p %{buildroot}/usr/bin
 mkdir -p %{buildroot}/usr/share/applications
+mkdir -p %{buildroot}/usr/share/kio/servicemenus
 mkdir -p %{buildroot}/usr/share/icons/hicolor/scalable/apps
 mkdir -p %{buildroot}/usr/share/licenses/sharedrop
 install -m 755 %{binary} %{buildroot}/usr/bin/sharedrop
 install -m 644 %{_sourcedir}/sharedrop.desktop %{buildroot}/usr/share/applications/sharedrop.desktop
+install -m 644 %{_sourcedir}/sharedrop-servicemenu.desktop %{buildroot}/usr/share/kio/servicemenus/sharedrop.desktop
 install -m 644 %{_sourcedir}/sharedrop.svg %{buildroot}/usr/share/icons/hicolor/scalable/apps/sharedrop.svg
 install -m 644 %{_sourcedir}/LICENSE %{buildroot}/usr/share/licenses/sharedrop/LICENSE
 
 %files
 /usr/bin/sharedrop
 /usr/share/applications/sharedrop.desktop
+/usr/share/kio/servicemenus/sharedrop.desktop
 /usr/share/icons/hicolor/scalable/apps/sharedrop.svg
 /usr/share/licenses/sharedrop/LICENSE
 

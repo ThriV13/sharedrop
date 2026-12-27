@@ -6,7 +6,7 @@
 # then run makepkg -sf in packaging/rust/. CI does exactly this on each tag.
 pkgname=sharedrop
 pkgver=1.0.0
-pkgrel=6
+pkgrel=7
 pkgdesc="Upload one file to Filen.io or Proton Drive and create a public link"
 arch=('x86_64' 'aarch64')
 url="https://github.com/ThriV13/sharedrop"
@@ -31,6 +31,7 @@ package() {
   cd "$srcdir/$pkgname-$pkgver"
   install -Dm755 rust/target/release/sharedrop-gui "$pkgdir/usr/bin/sharedrop"
   install -Dm644 packaging/sharedrop.desktop "$pkgdir/usr/share/applications/sharedrop.desktop"
+  install -Dm644 packaging/sharedrop-servicemenu.desktop "$pkgdir/usr/share/kio/servicemenus/sharedrop.desktop"
   install -Dm644 packaging/sharedrop.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/sharedrop.svg"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

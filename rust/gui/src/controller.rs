@@ -25,6 +25,8 @@ pub mod ffi {
         fn sharedrop_copy_to_clipboard(text: &QString);
         fn sharedrop_create_application(args: &QVector_QByteArray) -> UniquePtr<QGuiApplication>;
         fn sharedrop_ensure_single_instance() -> bool;
+        fn sharedrop_startup_file() -> QString;
+        fn sharedrop_take_pending_file() -> QString;
     }
 
     extern "RustQt" {
@@ -52,6 +54,7 @@ pub mod ffi {
         #[qproperty(bool, running)]
         #[qproperty(bool, downloadable)]
         #[qproperty(bool, autostart_enabled)]
+        #[qproperty(QString, startup_file)]
         #[namespace = "sharedrop"]
         type Controller = super::ControllerRust;
 
@@ -73,6 +76,15 @@ pub mod ffi {
         #[qinvokable]
         #[cxx_name = "copyToClipboard"]
         fn copy_to_clipboard(self: Pin<&mut Self>, text: &QString);
+
+        #[qinvokable]
+        #[cxx_name = "setSourcePath"]
+        #[rust_name = "set_source_path_arg"]
+        fn set_source_path_arg(self: Pin<&mut Self>, path: &QString);
+
+        #[qinvokable]
+        #[cxx_name = "takePendingFile"]
+        fn take_pending_file(self: Pin<&mut Self>) -> QString;
 
         #[qinvokable]
         #[cxx_name = "setSourceUrl"]
@@ -124,6 +136,7 @@ pub struct ControllerRust {
     running: bool,
     downloadable: bool,
     autostart_enabled: bool,
+    startup_file: QString,
 }
 
 /// Append one entry to an existing log text.
@@ -191,6 +204,10 @@ impl ffi::Controller {
         self.as_mut().set_downloadable(config.downloadable);
         self.as_mut()
             .set_autostart_enabled(autostart_is_enabled(&default_autostart_dir()));
+        // File argument of this launch (context menu / Open With); QML loads
+        // it and asks for confirmation when non-empty.
+        self.as_mut()
+            .set_startup_file(ffi::sharedrop_startup_file());
         self.as_mut().set_config_path(QString::from(
             config_path().display().to_string(),
         ));
@@ -297,7 +314,32 @@ impl ffi::Controller {
             self.set_status_text(QString::from("Please choose a local file."));
             return;
         }
-        let source = PathBuf::from(&path);
+        self.apply_source_path(&path);
+    }
+
+    /// Handle a local file path directly (command-line file argument from a
+    /// file-manager context menu / Open With, or a path forwarded by another
+    /// instance over the single-instance socket). Same behavior as the dialog.
+    pub fn set_source_path_arg(mut self: Pin<&mut Self>, path: &QString) {
+        let path = path.to_string();
+        if path.is_empty() {
+            self.set_status_text(QString::from("Please choose a local file."));
+            return;
+        }
+        self.apply_source_path(&path);
+    }
+
+    /// Take (and clear) a file path forwarded by another instance over the
+    /// single-instance socket; empty when nothing is pending.
+    pub fn take_pending_file(self: Pin<&mut Self>) -> QString {
+        ffi::sharedrop_take_pending_file()
+    }
+
+    /// Shared source-file handling: store the local path, detect the
+    /// category, prefill the remote name, clear any previous result. The
+    /// local file is never renamed.
+    fn apply_source_path(mut self: Pin<&mut Self>, path: &str) {
+        let source = PathBuf::from(path);
         let category = detect_file_category(&source, None);
         let remote_name = source
             .file_name()

@@ -47,6 +47,18 @@ ApplicationWindow {
         root.requestActivate()
     }
 
+    // External launch with a file (context menu / Open With, or a path
+    // forwarded by another instance): load the file, show the window, and
+    // ask for confirmation before uploading.
+    function handleExternalFile(path) {
+        if (path === "")
+            return
+        console.log("EXTERNAL-FILE: " + path)
+        controller.setSourcePath(path)
+        showWindow()
+        confirmDialog.open()
+    }
+
     FileDialog {
         id: fileDialog
         title: qsTr("Choose a file to upload")
@@ -109,6 +121,11 @@ ApplicationWindow {
         expiryCombo.currentIndex = root.expiryIndex(controller.expires)
         downloadableBox.checked = controller.downloadable
         autostartBox.checked = controller.autostart_enabled
+        // Launched with a file argument (context menu / Open With): load it
+        // and ask for confirmation. Self-tests pass only flags, so their
+        // startup_file is empty and this is skipped for them.
+        if (controller.startup_file !== "")
+            handleExternalFile(controller.startup_file)
         handleSelftest()
     }
 
@@ -183,6 +200,16 @@ ApplicationWindow {
                 + " copied: " + copiedOk + " opened: " + openedOk
                 + " status: " + controller.status_text)
             Qt.exit(orangeOk && greenOk && copiedOk && openedOk ? 0 : 1)
+        } else if (args.indexOf("--selftest-external") >= 0) {
+            // Simulate an external launch with a file (context-menu flow):
+            // the file is loaded and the confirmation dialog opens.
+            root.handleExternalFile("/tmp/sharedrop-selftest-file.txt")
+            var ok = controller.source_path === "/tmp/sharedrop-selftest-file.txt"
+                && controller.remote_name === "sharedrop-selftest-file.txt"
+                && confirmDialog.visible
+            console.log("SELFTEST-EXTERNAL ok: " + ok + " name: " + controller.remote_name
+                + " dialog: " + confirmDialog.visible)
+            Qt.exit(ok ? 0 : 1)
         }
     }
 
@@ -301,6 +328,19 @@ ApplicationWindow {
         }
     }
 
+    // Poll for file paths forwarded by later instances (context-menu launch
+    // while the app is already running, possibly hidden in the tray).
+    Timer {
+        interval: 400
+        repeat: true
+        running: true
+        onTriggered: {
+            var path = controller.takePendingFile()
+            if (path !== "")
+                root.handleExternalFile(path)
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 12
@@ -347,7 +387,7 @@ ApplicationWindow {
                                 color: palette.base
                                 border.color: root.dropActive ? palette.highlight : palette.mid
                                 border.width: root.dropActive ? 2 : 1
-                                ToolTip.text: qsTr("Drop one file anywhere on this tab, or use Browse... below. Nothing uploads until you review and confirm.")
+                                ToolTip.text: qsTr("Drop one file anywhere on this tab, or use Browse... below. Nothing uploads until you click Upload & Share.")
                                 ToolTip.visible: dropHover.containsMouse
                                 ToolTip.delay: 600
 
@@ -549,10 +589,10 @@ ApplicationWindow {
                             font.bold: true
                             enabled: !controller.running && controller.source_path !== ""
                             hoverEnabled: true
-                            ToolTip.text: qsTr("Review the details, confirm, then upload the file and create the public link.")
+                            ToolTip.text: qsTr("Upload the selected file and create the public link. Review the file, destination and expiry above first.")
                             ToolTip.visible: hovered
                             ToolTip.delay: 600
-                            onClicked: confirmDialog.open()
+                            onClicked: controller.startUpload()
                         }
 
                         RowLayout {
