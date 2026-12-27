@@ -112,6 +112,10 @@ ShareDrop does not ask for, display, or intentionally store either service's pas
 - **Settings**: independent Filen/Proton CLI paths and image/video/other destination folders (placeholders + tooltips instead of labels), saved with **Save settings**.
 - **Activity**: operation log, with **Copy log** and **Clear log** actions.
 
+**Tray icon and notifications**: a system tray icon gives quick access — left-click opens the window, right-click opens a menu with **Open ShareDrop** and **Quit**. The icon is the normal blue ShareDrop icon when idle and turns **orange while an upload is running**. Closing the window hides it to the tray (Quit lives in the tray menu); without an available tray, closing quits as usual. When an upload finishes, a notification appears — **clicking the notification copies the share link to the clipboard** instead of opening the app. Failed uploads also produce a notification.
+
+**Autostart**: the Settings tab checkbox **Start ShareDrop with the system in the background** writes a freedesktop autostart entry (`~/.config/autostart/sharedrop.desktop`) that launches the app with `--background` — the window starts hidden and only the tray icon is present (if no tray is available, the window stays visible so the app remains reachable).
+
 The app explicitly uses Qt's `QFontDatabase.systemFont(QFontDatabase.GeneralFont)`. It does not force a Qt style, palette, stylesheet, font family, or font size. Standard Qt widgets, native drag-and-drop, and theme icons are used so KDE Plasma can supply the desktop theme.
 
 On KDE Plasma, the app loads the system KDE platform-theme plugins when a compatible system Qt 6 is present (`create_application` in `src/sharedrop/app.py`), so it follows the desktop theme — verified on the maintainer's machine on 2026-12-26; elsewhere it keeps the bundled default look. The layout has not been visually verified with large system fonts.

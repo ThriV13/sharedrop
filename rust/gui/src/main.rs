@@ -1,12 +1,13 @@
-//! ShareDrop GUI entry point: QGuiApplication + QQmlApplicationEngine
-//! loading the QML module built by build.rs.
+//! ShareDrop GUI entry point: QApplication (via the C++ helper, so tray
+//! menus work) + QQmlApplicationEngine loading the QML module built by
+//! build.rs.
 
 mod controller;
 
 use std::pin::Pin;
 
 use cxx_qt::casting::Upcast;
-use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QQmlEngine, QString, QUrl};
+use cxx_qt_lib::{QQmlApplicationEngine, QQmlEngine, QString, QUrl};
 
 fn main() {
     // Follow the Plasma theme, mirroring the Python app's
@@ -28,7 +29,9 @@ fn main() {
         std::env::set_var("QT_QPA_PLATFORMTHEME", "kde");
     }
 
-    let mut app = QGuiApplication::new();
+    // QApplication (not plain QGuiApplication) so widget-based platform
+    // fallbacks work — the tray icon context menu is a QMenu.
+    let mut app = controller::create_application();
     if let Some(mut app) = app.as_mut() {
         if is_plasma && has_kde_plugin {
             // Bundled-Qt builds (AppImage) need the system plugin directory

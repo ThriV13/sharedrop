@@ -5,6 +5,7 @@
 //! extraction, and failed-upload short-circuiting. Like the Python module,
 //! this crate is Qt-free so the provider behavior is testable headlessly.
 
+pub mod autostart;
 pub mod classify;
 pub mod commands;
 pub mod config;

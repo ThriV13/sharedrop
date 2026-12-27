@@ -33,11 +33,12 @@ Preserve these behaviors unless the user explicitly requests a change:
 - Provide Copy link and Open link actions after success.
 - Preserve compatibility with the legacy `~/.config/filen-drop/config.json` through automatic fallback (new default: `~/.config/sharedrop/config.json`; `FILEN_DROP_CONFIG` and `SHAREDROP_CONFIG` remain honored), including the legacy Filen `folder` video destination and the existing Filen CLI flow.
 - Keep provider settings independent and grouped per provider in Settings, so future providers can be added as new groups. The selected provider may be shared persistent state; provider-specific CLI paths and folders may not overwrite one another.
+- Tray icon (Qt.labs.platform `SystemTrayIcon`): normal blue icon when idle, orange (`packaging/sharedrop-active.svg`) while an upload runs; left-click opens the window, right-click menu has Open/Quit; closing the window hides to the tray when a tray is available (otherwise closing quits). Upload completion shows a notification whose click copies the share link to the clipboard (via the `copyToClipboard` invokable -> C++ helper), never opens the app. Autostart checkbox writes `~/.config/autostart/sharedrop.desktop` (core `autostart` module, `SHAREDROP_AUTOSTART_DIR` env override for tests) launching with `--background` (window hidden unless no tray is available).
 
 ## Repository map
 
-- `rust/core/` (`sharedrop-core`): Qt-free port of the provider logic — category detection, validation, command construction, URL extraction, Proton staging, `run_job`, config load/save. 30 tests.
-- `rust/gui/` (`sharedrop-gui`): cxx-qt QML application. `src/main.rs` (app entry, Plasma theme integration, window icon), `src/controller.rs` (QObject bridge to QML: properties + `initialize`/`saveSettings`/`setSourceUrl`/`startUpload` invokables, background worker thread), `qml/main.qml` (all three tabs + headless self-tests), `build.rs` (QML module + qrc icon resource), `include/iconhelper.h` (C++ window-icon helper), `resources.qrc` (embeds `packaging/sharedrop.svg`).
+- `rust/core/` (`sharedrop-core`): Qt-free port of the provider logic — category detection, validation, command construction, URL extraction, Proton staging, `run_job`, config load/save, freedesktop autostart entry management (`autostart.rs`). 35 tests.
+- `rust/gui/` (`sharedrop-gui`): cxx-qt QML application. `src/main.rs` (app entry — **QApplication** via the C++ helper, required so the tray context menu (QMenu) works; Plasma theme integration, window icon), `src/controller.rs` (QObject bridge to QML: properties + `initialize`/`saveSettings`/`savePreferences`/`setAutostart`/`copyToClipboard`/`setSourceUrl`/`startUpload` invokables, background worker thread), `qml/main.qml` (all three tabs + tray icon + notifications + headless self-tests), `build.rs` (QML module + qrc icon resources + Qt6Widgets link), `include/iconhelper.h` (C++ helpers: window icon, clipboard copy, QApplication construction), `resources.qrc` (embeds `packaging/sharedrop.svg` + `packaging/sharedrop-active.svg`).
 - `src/sharedrop/` + `tests/`: Python reference implementation (35 tests) and its tests.
 - `packaging/`: AppRun, desktop entry, icon shared by all formats. `packaging/rust/`: PKGBUILD, deb/rpm/flatpak packaging files.
 - `build-appimage.sh`: Python AppImage build. `build-rust-appimage.sh`: Rust AppImage build (manual Qt bundling — linuxdeployqt refuses glibc>2.35 hosts; the script prints the bundle's glibc floor).
@@ -59,10 +60,11 @@ bash build-appimage.sh                    # Python AppImage (network required)
 
 ```bash
 cd rust
-cargo test -p sharedrop-core                       # 30 core/config/proton tests
+cargo test -p sharedrop-core                       # 35 core/config/proton/autostart tests
 cargo build -p sharedrop-gui                       # debug GUI binary
 cargo build --release -p sharedrop-gui             # release binary
 ./target/debug/sharedrop-gui                       # run the app
+./target/debug/sharedrop-gui --background         # start hidden (tray only)
 bash ../build-rust-appimage.sh                     # Qt-bundled AppImage (network required)
 ```
 
@@ -74,7 +76,9 @@ echo '{}' > /tmp/sd-cfg.json
 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_FORCE_STDERR_LOGGING=1 \
   SHAREDROP_CONFIG=/tmp/sd-cfg.json ./target/debug/sharedrop-gui --selftest-validation
 # also: --selftest-worker (needs /tmp/sharedrop-selftest-file.txt to exist),
-#       --selftest-settings, --selftest-load
+#       --selftest-settings, --selftest-load,
+#       --selftest-autostart (also set SHAREDROP_AUTOSTART_DIR to a temp dir
+#       so the real ~/.config/autostart is never touched)
 # plain boot check: run without arguments under `timeout 25`; exit 124 + empty
 # log means the QML loaded cleanly.
 ```
@@ -88,6 +92,7 @@ QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_FORCE_STDERR_LOGGING=1 \
 - The desktop app stages `write_file`/`edit` results as `.tmp` files that land asynchronously; verify with `ls`/`grep` after a short sleep before building.
 - Qt resources are zstd-compressed in the binary: `strings`/`grep` cannot find QML source in it. Resource *names* are UTF-16. Verify embedding by booting with logging forced, not by string search.
 - cxx-qt-build tracks `.qml` and `.qrc` changes: QML-only edits trigger a rebuild (~5 s); bridge (`.rs`) changes regenerate C++ and take minutes.
+- The app uses **QApplication** (QtWidgets), constructed by `sharedrop_create_application` in `include/iconhelper.h` — a plain QGuiApplication aborts when the tray context menu (QMenu) is created. `build.rs` links `Qt6Widgets`; the AppImage script bundles it automatically via `ldd`; the PKGBUILD `depends` already covers it through `qt6-base`. Qt.labs.platform QML types live in `/usr/lib/qt6/qml/Qt/labs/platform/` (import as `import Qt.labs.platform 1.1 as Labs`); `icon.source` accepts `qrc:/...` URLs (documented Qt form).
 
 ## Provider rules
 

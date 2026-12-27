@@ -12,6 +12,9 @@ fn main() {
         .qrc("resources.qrc")
         .include_dir("include")
         .build();
+    // The C++ helper constructs a QApplication (QtWidgets) so the tray
+    // context menu (QMenu) works; cxx-qt-lib does not link Widgets itself.
+    println!("cargo::rustc-link-lib=dylib=Qt6Widgets");
     // include_dir does not emit rerun-if-changed itself.
     println!("cargo::rerun-if-changed=include/iconhelper.h");
 }

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Dialogs
+import Qt.labs.platform 1.1 as Labs
 import com.sharedrop.app 1.0
 
 ApplicationWindow {
@@ -10,11 +11,14 @@ ApplicationWindow {
     height: 620
     minimumWidth: 660
     minimumHeight: 520
-    visible: true
+    // --background (autostart) starts hidden in the tray; without an
+    // available tray the window stays visible so the app stays reachable.
+    visible: !startBackground || !trayIcon.available
     title: qsTr("ShareDrop")
     color: palette.window
 
     readonly property Controller controller: Controller {}
+    readonly property bool startBackground: Qt.application.arguments.indexOf("--background") >= 0
     readonly property var expiryModel: [
         { text: qsTr("Never"), value: "never" },
         { text: qsTr("1 hour"), value: "1h" },
@@ -26,6 +30,22 @@ ApplicationWindow {
         { text: qsTr("30 days"), value: "30d" }
     ]
     property bool dropActive: false
+
+    // Closing hides to the tray when a tray icon is available, so the app
+    // keeps running for quick access (Quit lives in the tray menu).
+    // Without a tray, closing quits as usual.
+    onClosing: (close) => {
+        if (trayIcon.available) {
+            close.accepted = false
+            root.visible = false
+        }
+    }
+
+    function showWindow() {
+        root.visible = true
+        root.raise()
+        root.requestActivate()
+    }
 
     FileDialog {
         id: fileDialog
@@ -88,6 +108,7 @@ ApplicationWindow {
         categoryCombo.currentIndex = root.categoryComboIndex()
         expiryCombo.currentIndex = root.expiryIndex(controller.expires)
         downloadableBox.checked = controller.downloadable
+        autostartBox.checked = controller.autostart_enabled
         handleSelftest()
     }
 
@@ -129,6 +150,15 @@ ApplicationWindow {
             var ok = controller.provider === "proton" && controller.filen_cli === "/bin/true"
             console.log("SELFTEST-LOAD provider: " + controller.provider + " cli: " + controller.filen_cli)
             Qt.exit(ok ? 0 : 1)
+        } else if (args.indexOf("--selftest-autostart") >= 0) {
+            // Run with SHAREDROP_AUTOSTART_DIR pointing at a temp dir so the
+            // real autostart directory is never touched.
+            controller.setAutostart(true)
+            var enabledOk = controller.autostart_enabled && controller.status_text.indexOf("Autostart enabled") >= 0
+            controller.setAutostart(false)
+            var disabledOk = !controller.autostart_enabled
+            console.log("SELFTEST-AUTOSTART enabled: " + enabledOk + " disabled: " + disabledOk + " status: " + controller.status_text)
+            Qt.exit(enabledOk && disabledOk ? 0 : 1)
         }
     }
 
@@ -168,6 +198,54 @@ ApplicationWindow {
             text: qsTr("Upload the selected file to %1?\n\nRemote destination: %2\nLink expiry: %3\n\nThe upload runs first; the public link is created only after a successful upload.").arg(root.providerDisplayName()).arg(root.destinationPreview()).arg(root.expiryDisplay(controller.expires))
         }
         onAccepted: controller.startUpload()
+    }
+
+    // ---- Tray icon: quick access, upload-state color, notifications ----
+    Labs.SystemTrayIcon {
+        id: trayIcon
+        visible: true
+        tooltip: controller.running ? qsTr("ShareDrop — uploading…") : qsTr("ShareDrop")
+        // Orange icon while an upload is ongoing, normal icon otherwise.
+        icon.source: controller.running ? "qrc:/icons/sharedrop-active.svg" : "qrc:/icons/sharedrop.svg"
+        menu: Labs.Menu {
+            Labs.MenuItem {
+                text: qsTr("Open ShareDrop")
+                onTriggered: root.showWindow()
+            }
+            Labs.MenuItem { separator: true }
+            Labs.MenuItem {
+                text: qsTr("Quit")
+                onTriggered: Qt.quit()
+            }
+        }
+        // Left-click opens the window; right-click (Context) only opens the menu.
+        onActivated: (reason) => {
+            if (reason !== Labs.SystemTrayIcon.Context)
+                root.showWindow()
+        }
+        // Clicking a notification copies the share link to the clipboard
+        // instead of opening the app.
+        onMessageClicked: {
+            if (controller.result_url !== "")
+                controller.copyToClipboard(controller.result_url)
+        }
+    }
+
+    // Watched copies of controller state for notifications. Bound properties
+    // are used instead of Connections because the cxx-qt notify signals keep
+    // the snake_case property names.
+    property string watchedResultUrl: controller.result_url
+    onWatchedResultUrlChanged: {
+        if (watchedResultUrl !== "" && trayIcon.available && trayIcon.supportsMessages) {
+            trayIcon.showMessage(qsTr("Upload complete"),
+                qsTr("Click this notification to copy the link:\n%1").arg(watchedResultUrl))
+        }
+    }
+    property string watchedStatus: controller.status_text
+    onWatchedStatusChanged: {
+        if (watchedStatus.startsWith("Failed:") && trayIcon.available && trayIcon.supportsMessages) {
+            trayIcon.showMessage(qsTr("Upload failed"), watchedStatus)
+        }
     }
 
     ColumnLayout {
@@ -583,6 +661,17 @@ ApplicationWindow {
                                 onTextEdited: controller.proton_other_folder = text
                             }
                         }
+                    }
+
+                    CheckBox {
+                        id: autostartBox
+                        Layout.fillWidth: true
+                        text: qsTr("Start ShareDrop with the system in the background")
+                        hoverEnabled: true
+                        ToolTip.text: qsTr("Adds an autostart entry so ShareDrop starts with the desktop session, hidden in the tray. Click the tray icon to open the window; closing the window hides it back to the tray.")
+                        ToolTip.visible: hovered
+                        ToolTip.delay: 600
+                        onClicked: controller.setAutostart(checked)
                     }
 
                     Label {

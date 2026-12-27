@@ -1,5 +1,6 @@
 <RCC>
   <qresource prefix="/icons">
     <file alias="sharedrop.svg">../../packaging/sharedrop.svg</file>
+    <file alias="sharedrop-active.svg">../../packaging/sharedrop-active.svg</file>
   </qresource>
 </RCC>

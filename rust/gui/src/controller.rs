@@ -14,8 +14,16 @@ pub mod ffi {
         type QString = cxx_qt_lib::QString;
         include!("cxx-qt-lib/qurl.h");
         type QUrl = cxx_qt_lib::QUrl;
+        include!("cxx-qt-lib/qbytearray.h");
+        type QByteArray = cxx_qt_lib::QByteArray;
+        include!("cxx-qt-lib/core/qvector/qvector_QByteArray.h");
+        type QVector_QByteArray = cxx_qt_lib::QVector<cxx_qt_lib::QByteArray>;
+        include!("cxx-qt-lib/qguiapplication.h");
+        type QGuiApplication = cxx_qt_lib::QGuiApplication;
         include!("iconhelper.h");
         fn sharedrop_set_window_icon(path: &QString);
+        fn sharedrop_copy_to_clipboard(text: &QString);
+        fn sharedrop_create_application(args: &QVector_QByteArray) -> UniquePtr<QGuiApplication>;
     }
 
     extern "RustQt" {
@@ -42,6 +50,7 @@ pub mod ffi {
         #[qproperty(QString, expires)]
         #[qproperty(bool, running)]
         #[qproperty(bool, downloadable)]
+        #[qproperty(bool, autostart_enabled)]
         #[namespace = "sharedrop"]
         type Controller = super::ControllerRust;
 
@@ -55,6 +64,14 @@ pub mod ffi {
         #[qinvokable]
         #[cxx_name = "savePreferences"]
         fn save_preferences(self: Pin<&mut Self>);
+
+        #[qinvokable]
+        #[cxx_name = "setAutostart"]
+        fn set_autostart(self: Pin<&mut Self>, enabled: bool);
+
+        #[qinvokable]
+        #[cxx_name = "copyToClipboard"]
+        fn copy_to_clipboard(self: Pin<&mut Self>, text: &QString);
 
         #[qinvokable]
         #[cxx_name = "setSourceUrl"]
@@ -73,6 +90,10 @@ use std::path::PathBuf;
 
 use cxx_qt::Threading;
 use cxx_qt_lib::{QString, QUrl};
+use sharedrop_core::autostart::{
+    default_autostart_dir, disable as disable_autostart, enable as enable_autostart,
+    is_enabled as autostart_is_enabled,
+};
 use sharedrop_core::{
     config_path, detect_file_category, load_config, run_job, save_config, validate_job, Config,
     ShareJob, CATEGORY_IMAGE, CATEGORY_OTHER, CATEGORY_VIDEO, PROVIDER_PROTON,
@@ -101,6 +122,7 @@ pub struct ControllerRust {
     expires: QString,
     running: bool,
     downloadable: bool,
+    autostart_enabled: bool,
 }
 
 /// Append one entry to an existing log text.
@@ -117,6 +139,25 @@ fn append_entry(existing: &str, entry: &str) -> String {
 /// QIcon wrapper, so this goes through the C++ helper in iconhelper.h.
 pub fn set_window_icon(path: &str) {
     ffi::sharedrop_set_window_icon(&QString::from(path));
+}
+
+/// Construct the application object as a QApplication (QtWidgets) via the
+/// C++ helper, so widget-based platform fallbacks (the tray context menu)
+/// work. Returned as QGuiApplication (its base class) for cxx-qt-lib.
+/// Mirrors cxx-qt-lib's QGuiApplication::new() argument handling.
+pub fn create_application() -> cxx::UniquePtr<cxx_qt_lib::QGuiApplication> {
+    let mut vector = cxx_qt_lib::QVector::<cxx_qt_lib::QByteArray>::default();
+    for arg in std::env::args_os() {
+        // Unix OsStrings can be directly converted to bytes.
+        #[cfg(unix)]
+        use std::os::unix::ffi::OsStrExt;
+        // Windows OsStrings are WTF-8 encoded, so they need to be
+        // converted to UTF-8 Strings before being converted to bytes.
+        #[cfg(windows)]
+        let arg = arg.to_string_lossy();
+        vector.append(cxx_qt_lib::QByteArray::from(arg.as_bytes()));
+    }
+    ffi::sharedrop_create_application(&vector)
 }
 
 impl ffi::Controller {
@@ -140,6 +181,8 @@ impl ffi::Controller {
             .set_proton_other_folder(QString::from(config.proton_other_folder));
         self.as_mut().set_expires(QString::from(config.expires));
         self.as_mut().set_downloadable(config.downloadable);
+        self.as_mut()
+            .set_autostart_enabled(autostart_is_enabled(&default_autostart_dir()));
         self.as_mut().set_config_path(QString::from(
             config_path().display().to_string(),
         ));
@@ -199,6 +242,41 @@ impl ffi::Controller {
                 "Could not save settings: {error}"
             )));
         }
+    }
+
+    /// Enable or disable starting with the desktop session in the
+    /// background: writes/removes the freedesktop autostart entry, which
+    /// launches the app with `--background` (window hidden, tray only).
+    pub fn set_autostart(mut self: Pin<&mut Self>, enabled: bool) {
+        let dir = default_autostart_dir();
+        let result = if enabled {
+            let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("sharedrop"));
+            enable_autostart(&dir, &exe)
+        } else {
+            disable_autostart(&dir)
+        };
+        match result {
+            Ok(()) => {
+                self.as_mut().set_autostart_enabled(enabled);
+                self.set_status_text(QString::from(if enabled {
+                    "Autostart enabled: ShareDrop will start in the background."
+                } else {
+                    "Autostart disabled."
+                }));
+            }
+            Err(error) => {
+                self.set_status_text(QString::from(format!(
+                    "Could not update autostart: {error}"
+                )));
+            }
+        }
+    }
+
+    /// Copy text to the desktop clipboard (the tray notification click
+    /// action copies the share link instead of opening the window).
+    pub fn copy_to_clipboard(self: Pin<&mut Self>, text: &QString) {
+        ffi::sharedrop_copy_to_clipboard(text);
+        self.set_status_text(QString::from("Link copied to clipboard."));
     }
 
     /// Handle a file chosen in the QML FileDialog: store the local path,

@@ -146,3 +146,18 @@ Evidence (maintainer machine, 2026-12-27):
 - `savePreferences` verified present in the binary meta-object (strings count 5).
 - `makepkg -sf` in packaging/rust (source tarball from `git archive HEAD`): exit 0, produced `sharedrop-1.0.0-2-x86_64.pkg.tar.zst` (1,217,204 B, pkgrel bumped to 2 for the test build). Packaged binary verified to contain the new code (`savePreferences` present in meta-object strings) and passes offscreen boot (exit 124, empty log) plus `--selftest-validation` (exit 0).
 - NOT yet verified: real-display look on Plasma (maintainer tests via the Arch package), tooltips/hover behavior live, large-font layout.
+
+## Tray icon, notifications, autostart recorded 2026-12-27
+
+Added: system tray icon (Qt.labs.platform SystemTrayIcon) with normal blue icon when idle and orange `packaging/sharedrop-active.svg` while an upload runs; left-click opens the window, right-click menu (Open/Quit); closing the window hides to the tray when a tray is available (else quits). Upload completion shows a notification; clicking it copies the share link to the clipboard via the new `copyToClipboard` invokable (C++ helper `sharedrop_copy_to_clipboard`) instead of opening the app; failures notify too. Settings checkbox "Start ShareDrop with the system in the background" writes/removes `~/.config/autostart/sharedrop.desktop` (new Qt-free core module `autostart.rs`, `SHAREDROP_AUTOSTART_DIR` env override) launching with `--background` (window hidden unless no tray is available).
+
+Architecture note: the app now constructs a **QApplication** (QtWidgets) via `sharedrop_create_application` in iconhelper.h — a plain QGuiApplication aborts ("Cannot create a QWidget without QApplication") when the tray context menu (QMenu) is created. `build.rs` links Qt6Widgets; the AppImage script bundles it automatically via `ldd`; PKGBUILD depends covers it via qt6-base. Notification watching uses bound QML properties (`watchedResultUrl`/`watchedStatus`) because cxx-qt notify signals keep snake_case names.
+
+Evidence (maintainer machine, 2026-12-27):
+- `cargo build -p sharedrop-gui` (debug): OK (bridge + Qt6Widgets link).
+- Offscreen boot: exit 124 after 25 s; log only benign offscreen-platform notes ("does not support raise()", "grabbing the keyboard") — no QML errors, no QWidget abort. `ldd` confirms libQt6Widgets.so.6 linked.
+- `--background` offscreen boot: exit 124 (no-tray fallback keeps the window visible).
+- GUI self-tests: `--selftest-validation`/`--selftest-worker`/`--selftest-settings`/`--selftest-load` all exit 0; new `--selftest-autostart` (with SHAREDROP_AUTOSTART_DIR=/tmp/sd-autostart) exit 0 — enable/disable round trip through the real invokable, temp dir left empty.
+- `cargo test -p sharedrop-core`: 35/35 (15 core + 7 proton + 8 config + 5 new autostart). Python suite: 35/35.
+- Tray icon SVGs render correctly (blue idle / orange active verified visually at 128px).
+- NOT yet verified on a real display: tray icon presence/behavior on Plasma, orange state during a real upload, notification appearance and click-to-copy, hide-on-close, autostart at login — maintainer verifies via the Arch package.
